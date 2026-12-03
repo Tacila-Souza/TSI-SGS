@@ -8,6 +8,12 @@ exigir_metodo('GET');
 $professorId = exigir_identidade('professor');
 $cursoId = query_int('curso_id');
 
-$disciplinas = listar_disciplinas_professor($pdo, $professorId, $cursoId);
+$disciplinas = listar_disciplinas_professor(
+    $pdo,
+    $professorId,
+    $cursoId
+);
 
-responder_sucesso(array_map('serializar_disciplina', $disciplinas));
+responder_sucesso(
+    array_map('serializar_disciplina', $disciplinas)
+);

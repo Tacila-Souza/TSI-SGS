@@ -12,7 +12,6 @@ $email = campo_email($dados);
 $registro = campo_texto($dados, 'registro', 30);
 $anoMatricula = campo_int($dados, 'anoMatricula', 2000);
 $semestreEntrada = campo_enum($dados, 'semestreEntrada', ['1', '2']);
-$status = campo_enum($dados + ['status' => 'ativo'], 'status', ['ativo', 'inativo']);
 
 foreach ([
     'email' => $email,
@@ -21,17 +20,14 @@ foreach ([
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM alunos WHERE {$coluna} = ?");
     $stmt->execute([$valor]);
     if ((int) $stmt->fetchColumn() > 0) {
-        throw new HttpErro('E-mail ou matrícula já cadastrado.', 409, [
-            $coluna => 'Valor já existente.',
-        ]);
+        throw new HttpErro('E-mail ou matrícula já cadastrado.', 409);
     }
 }
 
 $stmt = $pdo->prepare(
-    'INSERT INTO alunos (nome_completo, email, matricula, ano_matricula, semestre_entrada, status)
-     VALUES (?, ?, ?, ?, ?, ?)'
+    'INSERT INTO alunos (nome_completo, email, matricula, ano_matricula, semestre_entrada) VALUES (?, ?, ?, ?, ?)'
 );
-$stmt->execute([$nome, $email, $registro, $anoMatricula, (int) $semestreEntrada, $status]);
+$stmt->execute([$nome, $email, $registro, $anoMatricula, (int) $semestreEntrada]);
 
 responder_sucesso(
     serializar_aluno(buscar_aluno($pdo, (int) $pdo->lastInsertId())),

@@ -6,6 +6,7 @@ require dirname(__DIR__, 4) . '/src/bootstrap.php';
 exigir_metodo('DELETE');
 
 $professorId = exigir_identidade('professor');
+
 $grupoId = query_int('id');
 
 if ($grupoId === null) {

@@ -19,6 +19,12 @@ if ($grupoId === null) {
 
 $dados = ler_json();
 
-$apresentacao = salvar_avaliacao_professor($pdo, $professorId, $dataId, $grupoId, $dados);
+$resultado = salvar_avaliacao_professor(
+    $pdo,
+    $professorId,
+    $dataId,
+    $grupoId,
+    $dados
+);
 
-responder_sucesso($apresentacao, 200, 'Avaliação salva com sucesso.');
+responder_sucesso($resultado);

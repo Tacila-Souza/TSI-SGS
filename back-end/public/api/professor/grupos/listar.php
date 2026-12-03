@@ -6,6 +6,7 @@ require dirname(__DIR__, 4) . '/src/bootstrap.php';
 exigir_metodo('GET');
 
 $professorId = exigir_identidade('professor');
+
 $dataId = query_int('data_id');
 
 if ($dataId === null) {
@@ -14,4 +15,6 @@ if ($dataId === null) {
 
 $grupos = listar_grupos_sessao($pdo, $dataId, $professorId);
 
-responder_sucesso(array_map('serializar_grupo', $grupos));
+responder_sucesso(
+    array_map('serializar_grupo', $grupos)
+);

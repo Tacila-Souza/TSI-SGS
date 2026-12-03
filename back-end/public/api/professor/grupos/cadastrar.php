@@ -6,6 +6,7 @@ require dirname(__DIR__, 4) . '/src/bootstrap.php';
 exigir_metodo('POST');
 
 $professorId = exigir_identidade('professor');
+
 $dataId = query_int('data_id');
 
 if ($dataId === null) {
@@ -16,4 +17,4 @@ $dados = ler_json();
 
 $grupo = criar_grupo($pdo, $professorId, $dataId, $dados);
 
-responder_sucesso(serializar_grupo($grupo), 201, 'Grupo cadastrado com sucesso.');
+responder_sucesso(serializar_grupo($grupo), 201);

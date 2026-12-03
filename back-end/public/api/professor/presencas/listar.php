@@ -12,15 +12,21 @@ if ($dataId === null) {
     responder_erro('O parâmetro data_id é obrigatório.', 400);
 }
 
-$presencas = listar_presencas_sessao($pdo, $dataId, $professorId);
+$presencas = listar_presencas_sessao(
+    $pdo,
+    $dataId,
+    $professorId
+);
 
 responder_sucesso(
     array_map(
-        static fn (array $linha): array => [
-            'alunoId' => (int) $linha['aluno_id'],
-            'nome' => (string) $linha['nome_completo'],
-            'presente' => (bool) $linha['presente'],
-        ],
+        static function (array $presenca): array {
+            return [
+                'alunoId' => (int) $presenca['aluno_id'],
+                'nome' => (string) $presenca['nome_completo'],
+                'presente' => (bool) $presenca['presente'],
+            ];
+        },
         $presencas
     )
 );

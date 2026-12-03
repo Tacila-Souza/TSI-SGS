@@ -12,6 +12,10 @@ if ($dataId === null) {
     responder_erro('O parâmetro data_id é obrigatório.', 400);
 }
 
-$resultado = encerrar_apresentacao($pdo, $professorId, $dataId);
+$resultado = encerrar_apresentacao(
+    $pdo,
+    $professorId,
+    $dataId
+);
 
-responder_sucesso($resultado, 200, 'Apresentação encerrada.');
+responder_sucesso($resultado);

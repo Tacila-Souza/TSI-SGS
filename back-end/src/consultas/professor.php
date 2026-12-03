@@ -153,6 +153,23 @@ function carregar_grupos_sessao(PDO $pdo, int $dataId): array
         $stmtAlunos = $pdo->prepare('SELECT aluno_id FROM grupo_alunos WHERE grupo_id = ? ORDER BY aluno_id');
         $stmtAlunos->execute([(int) $grupo['id']]);
         $grupo['integrantes_ids'] = array_column($stmtAlunos->fetchAll(), 'aluno_id');
+
+        // Nomes dos integrantes para os critérios individuais da avaliação.
+        $stmtNomes = $pdo->prepare(
+            'SELECT ga.aluno_id, a.nome_completo
+             FROM grupo_alunos ga
+             INNER JOIN alunos a ON a.id = ga.aluno_id
+             WHERE ga.grupo_id = ?
+             ORDER BY a.nome_completo'
+        );
+        $stmtNomes->execute([(int) $grupo['id']]);
+        $grupo['integrantes'] = array_map(
+            static fn (array $aluno): array => [
+                'alunoId' => (int) $aluno['aluno_id'],
+                'nome' => (string) $aluno['nome_completo'],
+            ],
+            $stmtNomes->fetchAll()
+        );
     }
     return $grupos;
 }

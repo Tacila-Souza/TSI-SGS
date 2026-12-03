@@ -6,6 +6,7 @@ require dirname(__DIR__, 4) . '/src/bootstrap.php';
 exigir_metodo('POST');
 
 $professorId = exigir_identidade('professor');
+
 $dataId = query_int('data_id');
 
 if ($dataId === null) {
@@ -16,4 +17,6 @@ $dados = ler_json();
 
 $grupos = sortear_grupos($pdo, $professorId, $dataId, $dados);
 
-responder_sucesso(array_map('serializar_grupo', $grupos), 200, 'Ordem dos grupos sorteada.');
+responder_sucesso(
+    array_map('serializar_grupo', $grupos)
+);

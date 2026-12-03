@@ -23,6 +23,9 @@ interface AppContextValue {
 
   loginAs: (user: User) => void
   logout: () => void
+  /** Banner modal com atribuições do nível exibido ao entrar no perfil. */
+  mostrarAtribuicoes: boolean
+  fecharAtribuicoes: () => void
 
   addUsuario: (u: Omit<User, 'id'>) => Promise<void>
   updateUsuario: (id: string, patch: Partial<User>) => Promise<void>
@@ -41,12 +44,19 @@ interface AppContextValue {
   addAvaliacao: (a: Omit<Avaliacao, 'id' | 'criadoEm'>) => void
 
   // Apresentação ao vivo
-  startLive: (seminarioId: string, grupoId: string) => void
+startLive: (
+  seminarioId: string,
+  grupoId: string,
+  tempoApresentacaoMin?: number) => void
   pauseLive: () => void
   resumeLive: () => void
   resetLive: () => void
   finishLive: () => void
-  selectLiveGroup: (seminarioId: string, grupoId: string) => void
+selectLiveGroup: (
+  seminarioId: string,
+  grupoId: string,
+  tempoApresentacaoMin?: number
+) => void
   stopLive: () => void
 }
 
@@ -69,9 +79,9 @@ function mensagemErro(erro: unknown): string {
 }
 
 const initialLive: LiveState = {
-  seminarioId: 's-live',
-  grupoId: 'gl-1',
-  status: 'em_andamento',
+  seminarioId: '',
+  grupoId: '',
+  status: 'aguardando',
   running: false,
   durationSec: 15 * 60,
   remainingSec: 15 * 60,
@@ -129,15 +139,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t)
   }, [live.running])
 
+  const [mostrarAtribuicoes, setMostrarAtribuicoes] = React.useState(false)
+
   const loginAs = React.useCallback((user: User) => {
     setCurrentUser(user)
+    setMostrarAtribuicoes(true)
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(PERFIL_SESSION_KEY, JSON.stringify(user))
     }
   }, [])
 
+  const fecharAtribuicoes = React.useCallback(() => {
+    setMostrarAtribuicoes(false)
+  }, [])
+
   const logout = React.useCallback(() => {
     setCurrentUser(null)
+    setMostrarAtribuicoes(false)
     setLive(initialLive)
     if (typeof window !== 'undefined') {
       window.sessionStorage.removeItem(PERFIL_SESSION_KEY)
@@ -305,38 +323,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
-  const startLive = React.useCallback(
-    (seminarioId: string, grupoId: string) => {
-      const s = seminarios.find((x) => x.id === seminarioId)
-      const dur = (s?.tempoApresentacaoMin ?? 15) * 60
-      setLive({
-        seminarioId,
-        grupoId,
-        status: 'em_andamento',
-        running: true,
-        durationSec: dur,
-        remainingSec: dur,
-      })
-      updateSeminario(seminarioId, { status: 'em_andamento' })
-    },
-    [seminarios, updateSeminario],
-  )
 
-  const selectLiveGroup = React.useCallback(
-    (seminarioId: string, grupoId: string) => {
-      const s = seminarios.find((x) => x.id === seminarioId)
-      const dur = (s?.tempoApresentacaoMin ?? 15) * 60
-      setLive({
-        seminarioId,
-        grupoId,
-        status: 'aguardando',
-        running: false,
-        durationSec: dur,
-        remainingSec: dur,
-      })
-    },
-    [seminarios],
-  )
+const startLive = React.useCallback(
+  (
+    seminarioId: string,
+    grupoId: string,
+    tempoApresentacaoMin = 15
+  ) => {
+    const dur =
+      Number.isFinite(tempoApresentacaoMin) &&
+      tempoApresentacaoMin > 0
+        ? Math.round(tempoApresentacaoMin * 60)
+        : 15 * 60
+
+    setLive({
+      seminarioId,
+      grupoId,
+      status: 'em_andamento',
+      running: true,
+      durationSec: dur,
+      remainingSec: dur,
+    })
+
+    updateSeminario(seminarioId, {
+      status: 'em_andamento',
+    })
+  },
+  [updateSeminario],
+)
+
+
+const selectLiveGroup = React.useCallback(
+  (
+    seminarioId: string,
+    grupoId: string,
+    tempoApresentacaoMin = 15
+  ) => {
+    const dur =
+      Number.isFinite(tempoApresentacaoMin) &&
+      tempoApresentacaoMin > 0
+        ? Math.round(tempoApresentacaoMin * 60)
+        : 15 * 60
+
+    setLive({
+      seminarioId,
+      grupoId,
+      status: 'aguardando',
+      running: false,
+      durationSec: dur,
+      remainingSec: dur,
+    })
+  },
+  [],
+)
 
   const pauseLive = React.useCallback(
     () => setLive((p) => ({ ...p, running: false })),
@@ -377,6 +416,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     live,
     loginAs,
     logout,
+    mostrarAtribuicoes,
+    fecharAtribuicoes,
     addUsuario,
     updateUsuario,
     toggleUsuarioStatus,

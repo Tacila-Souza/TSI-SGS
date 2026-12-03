@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { alunoService } from '@/lib/services'
 import type { FormularioAvaliacao } from '@/lib/services/aluno'
 import type { ResultadoDTO } from '@/lib/types-admin'
-import type { Seminario } from '@/lib/types'
+import type { LiveState, Seminario } from '@/lib/types'
 import { obterSessoesSeminario } from '@/lib/types'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ResultadoView } from '@/components/seminario/resultado-view'
+import { LiveTimer } from '@/components/seminario/live-timer'
+
+const semAcao = () => {}
 
 function mensagemErro(erro: unknown): string {
   return erro instanceof Error ? erro.message : 'Erro inesperado.'
@@ -36,6 +39,7 @@ export default function AlunoAoVivoPage() {
   const [feedback, setFeedback] = React.useState('')
   const [erro, setErro] = React.useState('')
   const [salva, setSalva] = React.useState(false)
+  const [tempoRestante, setTempoRestante] = React.useState(0)
 
   const alunoId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_ALUNO_ID
@@ -93,6 +97,26 @@ export default function AlunoAoVivoPage() {
   const sessaoAtual = sessoes.find((item) => item.data === searchParams.get('data')) ?? sessoes[0]
   const finalizada = sessaoAtual?.status === 'finalizado'
 
+  // Cronômetro local: o tempo vem do seminário configurado pelo professor,
+  // mas a contagem permanece somente no cliente (não é persistida).
+  React.useEffect(() => {
+    if (!seminario || finalizada) return
+    setTempoRestante(seminario.tempoApresentacaoMin * 60)
+    const intervalo = window.setInterval(() => {
+      setTempoRestante((atual) => Math.max(0, atual - 1))
+    }, 1000)
+    return () => window.clearInterval(intervalo)
+  }, [seminario?.id, seminario?.tempoApresentacaoMin, finalizada, sessaoAtual?.id])
+
+  const live: LiveState = {
+    seminarioId: seminario?.id ?? null,
+    grupoId: grupo ? `g-${grupo.id}` : null,
+    status: tempoRestante > 0 ? 'em_andamento' : 'finalizada',
+    running: tempoRestante > 0,
+    durationSec: (seminario?.tempoApresentacaoMin ?? 0) * 60,
+    remainingSec: tempoRestante,
+  }
+
   if (carregando && !seminario) return <p className="text-sm text-muted-foreground">Carregando avaliação…</p>
   if (!seminario) return <Card><CardContent className="p-8 text-center">Seminário não encontrado.</CardContent></Card>
 
@@ -148,12 +172,30 @@ export default function AlunoAoVivoPage() {
       <Button variant="outline" nativeButton={false} render={<Link href={`/aluno/seminarios/${seminario.id}`} />}><ArrowLeft data-icon="inline-start" />Voltar</Button>
     </PageHeader>
     <Card className="border-emerald-500/40 bg-emerald-500/5">
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-        <div className="flex items-center gap-3">
-          <Radio className="size-5 animate-pulse text-emerald-600" />
-          <div><p className="font-semibold">Avaliação por pares</p><p className="text-sm text-muted-foreground">Selecione um grupo e registre suas notas.</p></div>
+      <CardContent className="flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Radio className="size-5 animate-pulse text-emerald-600" />
+            <div><p className="font-semibold">Avaliação por pares</p><p className="text-sm text-muted-foreground">Acompanhe a apresentação e registre suas notas.</p></div>
+          </div>
+          <Badge variant="secondary">Peso discente {Math.round((1 - seminario.pesoProfessor) * 100)}%</Badge>
         </div>
-        <Badge variant="secondary">Peso discente {Math.round((1 - seminario.pesoProfessor) * 100)}%</Badge>
+        {!finalizada && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-emerald-500/20 bg-background/60 py-4">
+            <p className="text-center text-sm font-medium">
+              {grupo ? `${grupo.nome} — ${grupo.tema}` : 'Aguardando o grupo em apresentação'}
+            </p>
+            <LiveTimer
+              live={live}
+              onStart={semAcao}
+              onPause={semAcao}
+              onResume={semAcao}
+              onReset={semAcao}
+              somenteLeitura
+            />
+            <p className="text-xs text-muted-foreground">Tempo configurado pelo professor: {seminario.tempoApresentacaoMin} min</p>
+          </div>
+        )}
       </CardContent>
     </Card>
     {sessoes.length > 1 && (
@@ -195,7 +237,7 @@ export default function AlunoAoVivoPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Save />{grupo ? `Avaliação — ${grupo.nome}` : 'Selecione um grupo'}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Save />{grupo ? `Avaliação — ${grupo.nome}` : 'Selecione um grupo'}</CardTitle>{grupo && <CardDescription>{grupo.tema}</CardDescription>}</CardHeader>
           <CardContent>
             {grupo ? <form className="flex flex-col gap-6" onSubmit={enviar}>
               {formulario.criterios.filter((criterio) => criterio.tipo === 'grupo').map((criterio) => <div key={criterio.id} className="flex flex-col gap-2"><Label htmlFor={`nota-cr-${criterio.id}`}>{criterio.nome} ({criterio.peso}%)</Label><Input id={`nota-cr-${criterio.id}`} type="number" min={0} max={10} step="0.5" value={notas[`cr-${criterio.id}`] ?? ''} onChange={(event) => atualizarNota(`cr-${criterio.id}`, event.target.value)} /></div>)}

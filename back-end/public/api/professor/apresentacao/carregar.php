@@ -12,6 +12,10 @@ if ($dataId === null) {
     responder_erro('O parâmetro data_id é obrigatório.', 400);
 }
 
-$apresentacao = carregar_apresentacao($pdo, $professorId, $dataId);
+$apresentacao = carregar_apresentacao(
+    $pdo,
+    $professorId,
+    $dataId
+);
 
 responder_sucesso($apresentacao);

@@ -12,19 +12,31 @@ if ($dataId === null) {
     responder_erro('O parâmetro data_id é obrigatório.', 400);
 }
 
-$dados = ler_json();
+$dados = json_decode(
+    file_get_contents('php://input'),
+    true
+);
 
-$presencas = salvar_chamada($pdo, $professorId, $dataId, $dados);
+if (!is_array($dados)) {
+    responder_erro('Corpo JSON inválido.', 400);
+}
+
+$presencas = salvar_chamada(
+    $pdo,
+    $professorId,
+    $dataId,
+    $dados
+);
 
 responder_sucesso(
     array_map(
-        static fn (array $linha): array => [
-            'alunoId' => (int) $linha['aluno_id'],
-            'nome' => (string) $linha['nome_completo'],
-            'presente' => (bool) $linha['presente'],
-        ],
+        static function (array $presenca): array {
+            return [
+                'alunoId' => (int) $presenca['aluno_id'],
+                'nome' => (string) $presenca['nome_completo'],
+                'presente' => (bool) $presenca['presente'],
+            ];
+        },
         $presencas
-    ),
-    200,
-    'Chamada salva com sucesso.'
+    )
 );

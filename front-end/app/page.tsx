@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowRight,
@@ -11,8 +12,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useApp } from '@/lib/app-context'
-import { usuarios } from '@/lib/mock-data'
-import type { Role } from '@/lib/types'
+import type { Role, User } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 
 const roleInfo: Record<
@@ -41,16 +41,34 @@ const roleInfo: Record<
 
 const destaques = [
   { icon: ListChecks, texto: 'Critérios de avaliação personalizáveis por seminário' },
-  { icon: Radio, texto: 'Cronômetro sincronizado durante as apresentações ao vivo' },
+  { icon: Radio, texto: 'Cronômetro por apresentação ao vivo' },
   { icon: Star, texto: 'Avaliação por pares com peso maior para o professor' },
 ]
 
+/** Perfis fixos usados na demonstração; os IDs seguem o padrão de lib/services. */
+const IDS_PERFIL: Record<Role, string> = {
+  coordenador: 'u-coord',
+  professor: 'u-prof-2',
+  aluno: 'u-al-1',
+}
+
+const adminTeste: User = {
+  id: 'u-coord',
+  nome: 'Administrador do Sistema',
+  email: '',
+  role: 'coordenador',
+  status: 'ativo',
+  registro: 'Coordenação',
+  turmaIds: [],
+}
+
 export default function LoginPage() {
-  const { loginAs } = useApp()
+  const { loginAs, usuarios: usuariosApi, carregandoUsuarios } = useApp()
   const router = useRouter()
+  const usuarios = React.useMemo(() => [adminTeste, ...usuariosApi], [usuariosApi])
 
   function entrar(role: Role) {
-    const user = usuarios.find((usuario) => usuario.role === role && usuario.status === 'ativo')
+    const user = usuarios.find((item) => item.id === IDS_PERFIL[role] && item.status === 'ativo')
     if (!user) return
     loginAs(user)
     router.push(roleInfo[role].home)
@@ -119,14 +137,17 @@ export default function LoginPage() {
               Acessar plataforma
             </h2>
             <p className="text-sm text-muted-foreground">
-              Acesse diretamente com um dos três perfis fixos de teste.
+              Acesse com os usuários de teste do banco: aluno 1 (Tacila),
+              professor 2 (Fernanda) e coordenação.
             </p>
           </div>
 
           <div className="flex flex-col gap-3">
-            {(Object.keys(roleInfo) as Role[]).map((role) => {
+            {carregandoUsuarios ? (
+              <p className="text-sm text-muted-foreground">Carregando usuários de teste…</p>
+            ) : (Object.keys(roleInfo) as Role[]).map((role) => {
               const profile = roleInfo[role]
-              const user = usuarios.find((item) => item.role === role)
+              const user = usuarios.find((item) => item.id === IDS_PERFIL[role])
               if (!user) return null
 
               return (
@@ -134,8 +155,9 @@ export default function LoginPage() {
                   key={role}
                   variant="outline"
                   className="h-auto justify-between gap-4 p-4 text-left"
+                  disabled={user.status !== 'ativo'}
                   onClick={() => entrar(role)}
-                  aria-label={`Entrar como ${profile.titulo}: ${user.nome}`}
+                  aria-label={`Entrar como ${profile.titulo}: ${user.nome} (${user.registro})`}
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -146,12 +168,20 @@ export default function LoginPage() {
                       <span className="truncate text-xs text-muted-foreground">
                         {user.nome}
                       </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {user.registro}
+                      </span>
                     </span>
                   </span>
                   <ArrowRight data-icon="inline-end" />
                 </Button>
               )
             })}
+            {!carregandoUsuarios && usuariosApi.length === 0 && (
+              <p className="text-sm text-destructive">
+                Não foi possível carregar os usuários do banco. Verifique a API.
+              </p>
+            )}
           </div>
 
           <p className="text-center text-xs text-muted-foreground">

@@ -1,6 +1,7 @@
 'use client'
 
 import { Medal, Trophy, Users } from 'lucide-react'
+import { useApp } from '@/lib/app-context'
 import type { ResultadoDTO } from '@/lib/types-admin'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -22,11 +23,14 @@ function Feedbacks({
   grupo: ResultadoDTO['ranking'][number]
   feedbacks: ResultadoDTO['feedbacks']
 }) {
+  const { usuarios } = useApp()
   const doProfessor = feedbacks.filter((item) => item.tipo === 'professor')
   const dosAlunos = feedbacks.filter((item) => item.tipo === 'par')
 
   const cartao = (feedback: ResultadoDTO['feedbacks'][number], chave: string) => {
-    const nome = feedback.avaliadorNome ?? (feedback.tipo === 'par' ? `Aluno ${feedback.avaliadorId}` : 'Professor')
+    const nomeDoAluno = usuarios.find((usuario) => usuario.id === `u-al-${feedback.avaliadorId}`)?.nome
+    const nome = feedback.avaliadorNome
+      ?? (feedback.tipo === 'par' ? nomeDoAluno ?? `Aluno ${feedback.avaliadorId}` : 'Professor')
     return (
       <div key={chave} className="flex items-start gap-3 rounded-lg bg-muted/60 p-3">
         <Avatar className="size-8">

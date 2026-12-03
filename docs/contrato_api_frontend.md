@@ -509,6 +509,10 @@ Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar
       "ordem_apresentacao": 1,
       "status": "avaliado",
       "integrantes_ids": [1, 2],
+      "integrantes": [
+        { "alunoId": 1, "nome": "Ana Beatriz Souza" },
+        { "alunoId": 2, "nome": "Lucas Gabriel Mendes" }
+      ],
       "avaliado": true,
       "notas": [
         { "criterioId": 1, "alunoId": null, "nota": 9.0 },
@@ -529,6 +533,7 @@ Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar
 | `status` | string | Status **bruto** do banco (`agendada`, `em_andamento`, `concluida`); não passa pelo de-para da seção 5. |
 | `grupos` | array | Linhas de `grupos` da sessão, ordenadas por `ordem_apresentacao, id`. |
 | `grupos[].integrantes_ids` | number[] | Vínculos de `grupo_alunos`. |
+| `grupos[].integrantes` | array | Nomes dos integrantes (`{ alunoId, nome }`) para os critérios individuais; inclui alunos inativos. |
 | `grupos[].avaliado` | boolean | `true` quando existir pelo menos uma nota **do professor** para aquele grupo. |
 | `grupos[].notas` | array | Notas já salvas do professor na sessão/grupo; `alunoId` é `null` para critério de grupo. |
 | `grupos[].feedback` | string | Texto salvo do professor; `""` quando ainda não houver feedback. |
@@ -807,7 +812,7 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |
 | `/api/professor/grupos/excluir.php` | DELETE | `{ "id": number }` | `professor.ts` → aba de grupos |
 | `/api/professor/presencas/{listar,salvar}.php` | GET/POST | `[{ alunoId: number, nome: string, presente: boolean }]` | `professor.ts` → aba de chamada |
-| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11) | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
+| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `grupos[].integrantes` para os critérios individuais | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
 | `/api/professor/apresentacao/encerrar.php` | POST | `{ dataId, status: "finalizado", gruposPendentes }` | `professor.ts` → tela ao vivo |
 | `/api/professor/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) | `professor.ts` → `ResultadoView` |
 | `/api/aluno/seminarios/{listar,detalhes}.php` | GET | `SeminarioDTO` / `SeminarioDTO[]` | `aluno.ts` → dashboard, listagem e detalhes |

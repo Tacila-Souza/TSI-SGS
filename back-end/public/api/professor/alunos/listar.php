@@ -9,9 +9,18 @@ $professorId = exigir_identidade('professor');
 $disciplinaId = query_int('disciplina_id');
 
 if ($disciplinaId === null) {
-    responder_erro('O parâmetro disciplina_id é obrigatório.', 400);
+    responder_erro(
+        'O parâmetro disciplina_id é obrigatório.',
+        400
+    );
 }
 
-$alunos = listar_alunos_disciplina($pdo, $professorId, $disciplinaId);
+$alunos = listar_alunos_disciplina(
+    $pdo,
+    $professorId,
+    $disciplinaId
+);
 
-responder_sucesso(array_map('serializar_aluno', $alunos));
+responder_sucesso(
+    array_map('serializar_aluno', $alunos)
+);
