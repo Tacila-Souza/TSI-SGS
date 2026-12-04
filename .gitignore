@@ -20,3 +20,9 @@ front-end/tsconfig.tsbuildinfo
 back-end/.env
 back-end/.env.*
 !back-end/.env.example
+
+
+
+
+storyboard/
+NUL
