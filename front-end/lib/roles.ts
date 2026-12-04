@@ -72,4 +72,12 @@ export const ATRIBUICOES_POR_NIVEL: Record<Role, NivelAtribuicoes> = {
   },
 }
 
+
+/** Rota inicial de cada perfil. */
+export const ROLE_HOME: Record<Role, string> = {
+  coordenador: '/admin',
+  professor: '/professor',
+  aluno: '/aluno',
+}
+
 export const ORDEM_NIVEIS: Role[] = ['coordenador', 'professor', 'aluno']

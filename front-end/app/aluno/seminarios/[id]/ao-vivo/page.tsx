@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, Radio, Save } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Radio, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { alunoService } from '@/lib/services'
 import type { FormularioAvaliacao } from '@/lib/services/aluno'
@@ -171,6 +171,28 @@ export default function AlunoAoVivoPage() {
     <PageHeader title="Avaliação do seminário" description={seminario.titulo}>
       <Button variant="outline" nativeButton={false} render={<Link href={`/aluno/seminarios/${seminario.id}`} />}><ArrowLeft data-icon="inline-start" />Voltar</Button>
     </PageHeader>
+    {sessoes.length > 1 && (
+      <Card>
+        <CardHeader><CardTitle className="text-base">Sessões do seminário</CardTitle><CardDescription>Escolha a data da apresentação que deseja acompanhar.</CardDescription></CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {sessoes.map((sessao) => (
+            <Button
+              key={`${sessao.data}-${sessao.id ?? ''}`}
+              variant={sessao.data === sessaoAtual?.data ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => {
+                setGrupoId(null)
+                setFormulario(null)
+                setResultado(null)
+                router.replace(`/aluno/seminarios/${id}/ao-vivo?data=${encodeURIComponent(sessao.data)}`)
+              }}
+            >
+              {sessao.data}{sessao.status === 'finalizado' ? ' · finalizada' : ''}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+    )}
     <Card className="border-emerald-500/40 bg-emerald-500/5">
       <CardContent className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -198,28 +220,7 @@ export default function AlunoAoVivoPage() {
         )}
       </CardContent>
     </Card>
-    {sessoes.length > 1 && (
-      <Card>
-        <CardHeader><CardTitle className="text-base">Sessões do seminário</CardTitle><CardDescription>Escolha a data da apresentação que deseja acompanhar.</CardDescription></CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {sessoes.map((sessao) => (
-            <Button
-              key={`${sessao.data}-${sessao.id ?? ''}`}
-              variant={sessao.data === sessaoAtual?.data ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => {
-                setGrupoId(null)
-                setFormulario(null)
-                setResultado(null)
-                router.replace(`/aluno/seminarios/${id}/ao-vivo?data=${encodeURIComponent(sessao.data)}`)
-              }}
-            >
-              {sessao.data}{sessao.status === 'finalizado' ? ' · finalizada' : ''}
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-    )}
+
     {finalizada ? (
       <Card><CardContent className="p-5"><p className="font-semibold">Apresentação encerrada</p><p className="text-sm text-muted-foreground">O resultado será exibido em breve.</p></CardContent></Card>
     ) : !formulario ? (
@@ -231,7 +232,22 @@ export default function AlunoAoVivoPage() {
           <CardContent className="flex flex-col gap-2">
             {formulario.grupos.map((item) => {
               const concluida = formulario.minhasAvaliacoes.some((avaliacao) => avaliacao.grupoId === item.id)
-              return <button key={item.id} type="button" onClick={() => setGrupoId(item.id)} className={`flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-muted ${grupo?.id === item.id ? 'border-primary bg-primary/5' : ''}`}><span><span className="block font-medium">{item.nome}</span><span className="block text-xs text-muted-foreground">{item.tema}</span></span>{concluida && <CheckCircle2 className="size-4 shrink-0 text-primary" aria-label="Avaliação salva" />}</button>
+              const integrantes = item.integrantes?.map((integrante) => integrante.nome).join(', ')
+                ?? `${item.integrantesIds.length} integrante(s)`
+              return <button
+                key={item.id}
+                type="button"
+                onClick={() => setGrupoId(item.id)}
+                aria-pressed={grupo?.id === item.id}
+                className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors hover:bg-muted ${grupo?.id === item.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border'}`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="block font-medium">{item.nome}</span>
+                  {concluida && <CheckCircle className="size-4 shrink-0 text-emerald-600" aria-label="Avaliação salva" />}
+                </span>
+                <span className="block text-xs text-muted-foreground">{item.tema}</span>
+                <span className="block text-xs text-muted-foreground">Integrantes: {integrantes}</span>
+              </button>
             })}
             {formulario.grupos.length === 0 && <p className="text-sm text-muted-foreground">Não há grupos disponíveis para avaliação.</p>}
           </CardContent>
