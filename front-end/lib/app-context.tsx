@@ -23,6 +23,9 @@ interface AppContextValue {
 
   loginAs: (user: User) => void
   logout: () => void
+  /** Banner modal com atribuições do nível exibido ao entrar no perfil. */
+  mostrarAtribuicoes: boolean
+  fecharAtribuicoes: () => void
 
   addUsuario: (u: Omit<User, 'id'>) => Promise<void>
   updateUsuario: (id: string, patch: Partial<User>) => Promise<void>
@@ -136,15 +139,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t)
   }, [live.running])
 
+  const [mostrarAtribuicoes, setMostrarAtribuicoes] = React.useState(false)
+
   const loginAs = React.useCallback((user: User) => {
     setCurrentUser(user)
+    setMostrarAtribuicoes(true)
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(PERFIL_SESSION_KEY, JSON.stringify(user))
     }
   }, [])
 
+  const fecharAtribuicoes = React.useCallback(() => {
+    setMostrarAtribuicoes(false)
+  }, [])
+
   const logout = React.useCallback(() => {
     setCurrentUser(null)
+    setMostrarAtribuicoes(false)
     setLive(initialLive)
     if (typeof window !== 'undefined') {
       window.sessionStorage.removeItem(PERFIL_SESSION_KEY)
@@ -405,6 +416,8 @@ const selectLiveGroup = React.useCallback(
     live,
     loginAs,
     logout,
+    mostrarAtribuicoes,
+    fecharAtribuicoes,
     addUsuario,
     updateUsuario,
     toggleUsuarioStatus,

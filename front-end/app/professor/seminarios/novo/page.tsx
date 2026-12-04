@@ -420,8 +420,20 @@ export default function NovoSeminarioPage() {
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          void salvar()
+        }}
+        className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]"
+      >
         <div className="flex flex-col gap-6">
+          <p role="note" className="text-sm text-muted-foreground">
+            Campos com{' '}
+            <span aria-hidden="true" className="text-destructive">*</span>
+            <span className="sr-only">asterisco</span> são obrigatórios.
+          </p>
           <Card>
             <CardHeader>
               <CardTitle>
@@ -433,10 +445,13 @@ export default function NovoSeminarioPage() {
               <div className="flex flex-col gap-2 md:col-span-2">
                 <Label htmlFor="titulo">
                   Título
+                  <span aria-hidden="true" className="text-destructive"> *</span>
                 </Label>
 
                 <Input
                   id="titulo"
+                  required
+                  aria-required="true"
                   value={titulo}
                   onChange={(event) =>
                     setTitulo(event.target.value)
@@ -462,7 +477,10 @@ export default function NovoSeminarioPage() {
 
               {/* CURSO */}
               <div className="flex flex-col gap-2">
-                <Label>Curso</Label>
+                <Label>
+                  Curso
+                  <span aria-hidden="true" className="text-destructive"> *</span>
+                </Label>
 
                 <Select
                   value={cursoId}
@@ -471,7 +489,7 @@ export default function NovoSeminarioPage() {
                     setTurmaId('')
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-required="true">
                     <SelectValue
                       placeholder={
                         carregando
@@ -498,7 +516,10 @@ export default function NovoSeminarioPage() {
 
               {/* DISCIPLINA */}
               <div className="flex flex-col gap-2">
-                <Label>Disciplina</Label>
+                <Label>
+                  Disciplina
+                  <span aria-hidden="true" className="text-destructive"> *</span>
+                </Label>
 
                 <Select
                   value={turmaId}
@@ -507,6 +528,7 @@ export default function NovoSeminarioPage() {
                   }
                 >
                   <SelectTrigger
+                    aria-required="true"
                     disabled={
                       !cursoId ||
                       disciplinas.length === 0
@@ -580,11 +602,13 @@ export default function NovoSeminarioPage() {
                   <div className="flex flex-col gap-2">
                     <Label htmlFor={`data-${index}`}>
                       Data {index + 1}
+                      <span aria-hidden="true" className="text-destructive"> *</span>
                     </Label>
 
                     <Input
                       id={`data-${index}`}
                       type="date"
+                      aria-required="true"
                       value={sessao.data}
                       onChange={(event) =>
                         setDatas((items) =>
@@ -813,10 +837,13 @@ export default function NovoSeminarioPage() {
                         htmlFor={`criterio-${criterio.key}`}
                       >
                         Nome do critério
+                        <span aria-hidden="true" className="text-destructive"> *</span>
                       </Label>
 
                       <Input
                         id={`criterio-${criterio.key}`}
+                        required
+                        aria-required="true"
                         value={criterio.nome}
                         onChange={(event) =>
                           atualizarCriterio(
@@ -897,29 +924,13 @@ export default function NovoSeminarioPage() {
                       </Select>
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="self-end"
-                      aria-label="Remover critério"
-                      onClick={() =>
-                        setCriterios((items) =>
-                          items.filter(
-                            (item) =>
-                              item.key !==
-                              criterio.key
-                          )
-                        )
-                      }
-                    >
-                      <Trash2 />
-                    </Button>
+
                   </div>
                 )
               )}
             </CardContent>
           </Card>
+
         </div>
 
         {/* PRÓXIMOS PASSOS */}
@@ -939,9 +950,9 @@ export default function NovoSeminarioPage() {
             </p>
 
             <Button
-              onClick={salvar}
+              type="submit"
               disabled={
-                totalPeso > 100 ||
+                totalPeso !== 100 ||
                 totalComposicao !== 100
               }
             >
@@ -953,7 +964,8 @@ export default function NovoSeminarioPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+
+      </form>
     </div>
   )
 }

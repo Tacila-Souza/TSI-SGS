@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   BookOpen,
+  ChevronRight,
   ChevronsUpDown,
   ClipboardList,
   GraduationCap,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useApp } from '@/lib/app-context'
+import { ATRIBUICOES_POR_NIVEL, SUPPORT_EMAIL, roleTitles } from '@/lib/roles'
 import type { Role, User } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -45,6 +47,15 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 import {
   DropdownMenu,
@@ -178,6 +189,8 @@ export function AppShell({
     usuarios,
     carregandoUsuarios,
     loginAs,
+    mostrarAtribuicoes,
+    fecharAtribuicoes,
   } = useApp()
 
   const router = useRouter()
@@ -376,7 +389,8 @@ export function AppShell({
         <SidebarFooter>
           {role === 'professor' ||
           role === 'coordenador' ? (
-            <DropdownMenu>
+            <div className="flex flex-col gap-1">
+              <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <button
@@ -420,31 +434,50 @@ export function AppShell({
 
                 {listaDeProfessores()}
               </DropdownMenuContent>
-            </DropdownMenu>
+              </DropdownMenu>
+
+              <Link
+                href="/perfil"
+                title="Visualizar perfil"
+                aria-label="Visualizar perfil"
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <UserCircle className="size-4" />
+                Visualizar perfil
+              </Link>
+            </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+            <Link
+              href="/perfil"
+              title="Visualizar perfil"
+              aria-label={`Visualizar perfil de ${currentUser.nome}`}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Avatar className="size-8">
                 <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
                   {iniciais(currentUser.nome)}
                 </AvatarFallback>
               </Avatar>
 
-              <div className="flex min-w-0 flex-col leading-tight">
+              <div className="flex min-w-0 flex-1 flex-col leading-tight">
                 <span className="truncate text-sm font-medium text-foreground">
                   {currentUser.nome}
                 </span>
 
-                <span className="truncate text-xs text-muted-foreground">
-                  {roleLabel[role]}
+                <span className="truncate text-xs text-primary">
+                  Visualizar perfil
                 </span>
               </div>
-            </div>
+
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </Link>
           )}
         </SidebarFooter>
       </Sidebar>
 
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur">
+        <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
+          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-8">
           <SidebarTrigger />
 
           <Separator
@@ -576,11 +609,37 @@ export function AppShell({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          </div>
         </header>
 
-        <main className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
+
+        {/* Banner modal: atribuições/funcionalidades do nível ao entrar */}
+        <Dialog open={mostrarAtribuicoes} onOpenChange={(open) => { if (!open) fecharAtribuicoes() }}>
+          <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Bem-vindo(a) · {roleTitles[role]}</DialogTitle>
+              <DialogDescription>{ATRIBUICOES_POR_NIVEL[role].resumo}</DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Atribuições</span>
+                <ul className="list-disc space-y-1 pl-4 text-sm text-foreground">
+                  {ATRIBUICOES_POR_NIVEL[role].atribuicoes.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Em caso de problemas no sistema, contate o suporte: <a className="font-medium text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+              </p>
+            </div>
+            <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+              <Button variant="outline" onClick={fecharAtribuicoes}>Entendi</Button>
+              <Button nativeButton={false} render={<Link href="/perfil" />} onClick={fecharAtribuicoes}>Ver meu perfil</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </SidebarInset>
     </SidebarProvider>
   )

@@ -428,13 +428,19 @@ Usado em listagens, detalhes e edição.
 
 Usado por `/api/professor/resultados/compilar.php` e `/api/aluno/resultados/compilar.php`.
 
+No perfil aluno, o endpoint complementa o DTO do domínio com `pesoProfessor`, `pesoAlunos`, `notasProfessorPorCriterio` e `notasParesPorCriterio`, e reaplica a privacidade (DP-036) sem alterar `src/`.
+
 ```json
 {
   "seminarioId": 1,
   "dataId": 1,
   "dataSessao": "2026-11-17",
   "semAvaliadores": false,
-  "criterios": [],
+  "pesoProfessor": 0.6,
+  "pesoAlunos": 0.4,
+  "criterios": [
+    { "id": 1, "nome": "Domínio do conteúdo", "peso": 30, "tipo": "grupo" }
+  ],
   "ranking": [
     {
       "posicao": 1,
@@ -453,6 +459,9 @@ Usado por `/api/professor/resultados/compilar.php` e `/api/aluno/resultados/comp
           "notaAlunos": 9.2,
           "notaFinal": 9.1
         }
+      ],
+      "notasProfessorPorCriterio": [
+        { "criterioId": 1, "nota": 9.0 }
       ]
     }
   ],
@@ -470,13 +479,17 @@ Usado por `/api/professor/resultados/compilar.php` e `/api/aluno/resultados/comp
 | Campo | Tipo | Observação |
 | --- | --- | --- |
 | `semAvaliadores` | boolean | `true` quando `n = 0`; o backend aplica `P_s = T_s`. |
+| `pesoProfessor`, `pesoAlunos` | number (opcional) | Pesos configurados no seminário, de `0` a `1`, para os rótulos da tela de resultados. Podem não existir em versões antigas do compilador; a UI nesse caso mostra apenas "Professor". |
+| `criterios` | `CriterioDTO[]` | Rubrica criada pelo professor: nome, peso e tipo de cada critério. |
 | `ranking` | array | Ordenado por `mediaGeral` decrescente. |
 | `mediaGeral` | number | Média aritmética das notas finais dos integrantes. |
 | `notaProfessor` | number \| null | `T_s` normalizado; `null` se não houver avaliação do professor. |
 | `notaAlunos` | number | `P_s`; quando `n = 0`, o backend aplica `P_s = T_s` e marca `semAvaliadores`. |
 | `avaliadoresConsiderados` | number | `n` usado no cálculo. |
 | `integrantes` | array | Notas individuais. |
-| `feedbacks` | array | Feedbacks coletados, respeitando a privacidade do aluno. |
+| `notasProfessorPorCriterio` | array (opcional) | Par `criterioId`/`nota` na ordem de `criterios`; critério individual usa a média entre os integrantes. `nota` é `null` quando não há nota do professor. Quando ausente, a UI mostra "—" para cada critério. |
+| `notasParesPorCriterio` | array (opcional) | Mesmo formato, com a média das notas dos colegas por critério. No endpoint do aluno, o array é vazio nos grupos dos quais ele não participa (DP-036). |
+| `feedbacks` | array | Feedbacks coletados, de `professor` e de `par`, com `tipo`, `avaliadorId` e `avaliadorNome`; a UI separa os dois tipos. Respeita a privacidade do aluno (DP-036). |
 
 ### 7.11. `ApresentacaoDTO`
 
@@ -496,6 +509,10 @@ Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar
       "ordem_apresentacao": 1,
       "status": "avaliado",
       "integrantes_ids": [1, 2],
+      "integrantes": [
+        { "alunoId": 1, "nome": "Ana Beatriz Souza" },
+        { "alunoId": 2, "nome": "Lucas Gabriel Mendes" }
+      ],
       "avaliado": true,
       "notas": [
         { "criterioId": 1, "alunoId": null, "nota": 9.0 },
@@ -516,6 +533,7 @@ Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar
 | `status` | string | Status **bruto** do banco (`agendada`, `em_andamento`, `concluida`); não passa pelo de-para da seção 5. |
 | `grupos` | array | Linhas de `grupos` da sessão, ordenadas por `ordem_apresentacao, id`. |
 | `grupos[].integrantes_ids` | number[] | Vínculos de `grupo_alunos`. |
+| `grupos[].integrantes` | array | Nomes dos integrantes (`{ alunoId, nome }`) para os critérios individuais; inclui alunos inativos. |
 | `grupos[].avaliado` | boolean | `true` quando existir pelo menos uma nota **do professor** para aquele grupo. |
 | `grupos[].notas` | array | Notas já salvas do professor na sessão/grupo; `alunoId` é `null` para critério de grupo. |
 | `grupos[].feedback` | string | Texto salvo do professor; `""` quando ainda não houver feedback. |
@@ -544,6 +562,10 @@ Resposta de `GET /api/aluno/avaliacoes/formulario.php` e de `POST /api/aluno/ava
       "nome": "Grupo 1",
       "tema": "Arquitetura em camadas",
       "integrantesIds": [1, 2],
+      "integrantes": [
+        { "alunoId": 1, "nome": "Ana Beatriz Souza" },
+        { "alunoId": 2, "nome": "Lucas Henrique Lima" }
+      ],
       "ordem": 1,
       "status": "pendente"
     }
@@ -565,6 +587,7 @@ Resposta de `GET /api/aluno/avaliacoes/formulario.php` e de `POST /api/aluno/ava
 | --- | --- | --- |
 | `criterios` | `CriterioDTO[]` | Critérios do seminário, em camelCase (seção 7.5). |
 | `grupos` | `GrupoDTO[]` | Somente grupos **elegíveis**: o aluno não é integrante, o grupo não está `avaliado` e possui ao menos um integrante. |
+| `grupos[].integrantes` | array (opcional) | Nomes dos integrantes (`{ alunoId, nome }`) para os critérios individuais do formulário; acompanha `integrantesIds`. Quando ausente, a UI usa `Aluno {id}` como rótulo. |
 | `minhasAvaliacoes` | array | Avaliações já salvas **por este aluno** na sessão, agrupadas por `grupoId`; serve para reidratar o formulário ao trocar de grupo. |
 | `minhasAvaliacoes[].notas` | array | Mesmo formato das notas de `AvaliacaoDTO` (seção 7.9). |
 | `minhasAvaliacoes[].feedback` | string | Feedback do aluno para o grupo; `""` quando ainda não houver texto. |
@@ -734,7 +757,7 @@ Resposta de `GET /api/aluno/avaliacoes/formulario.php` e de `POST /api/aluno/ava
 ```
 
 - Resposta de `GET /api/aluno/avaliacoes/formulario.php?aluno_id={id}&data_id={id}` e de `POST /api/aluno/avaliacoes/salvar.php?aluno_id={id}&data_id={id}&grupo_id={id}`: `FormularioAvaliacaoAlunoDTO` (seção 7.12).
-- Resposta de `GET /api/aluno/resultados/compilar.php?aluno_id={id}&data_id={id}`: `ResultadoDTO` (seção 7.10) com privacidade — `integrantes` vazio e sem feedbacks de pares nos grupos que não são do aluno (DP-036).
+- Resposta de `GET /api/aluno/resultados/compilar.php?aluno_id={id}&data_id={id}`: `ResultadoDTO` (seção 7.10) com privacidade — `integrantes` e `notasProfessorPorCriterio` (quando presentes) vazios e sem feedbacks de pares nos grupos que não são do aluno (DP-036).
 
 ## 9. Integração no frontend
 
@@ -768,7 +791,7 @@ Regras:
 - Na montagem, hidrata usuários, seminários, turmas e avaliações a partir da API.
 - As mutações podem ser otimistas para manter a UI responsiva, com rollback/toast em erro.
 - O estado `live` (cronômetro) continua local; o backend persiste apenas o status da sessão.
-- `ResultadoView` consome diretamente o `ResultadoDTO` da API; nenhum cálculo é feito no React. O componente antigo `ResultsView` (que esperava `Seminario` + `Avaliacao[]`) permanece apenas como legado e não deve ser usado em código novo.
+- `ResultadoView` consome diretamente o `ResultadoDTO` da API; nenhum cálculo é feito no React. Ele exibe os critérios da rubrica e, quando disponível, as notas do professor por critério a partir de `criterios` e `notasProfessorPorCriterio`. O componente antigo `ResultsView` (que esperava `Seminario` + `Avaliacao[]` e lia mocks) foi removido.
 
 ### 9.3. O que não fazer no frontend
 
@@ -789,12 +812,12 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |
 | `/api/professor/grupos/excluir.php` | DELETE | `{ "id": number }` | `professor.ts` → aba de grupos |
 | `/api/professor/presencas/{listar,salvar}.php` | GET/POST | `[{ alunoId: number, nome: string, presente: boolean }]` | `professor.ts` → aba de chamada |
-| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11) | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
+| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `grupos[].integrantes` para os critérios individuais | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
 | `/api/professor/apresentacao/encerrar.php` | POST | `{ dataId, status: "finalizado", gruposPendentes }` | `professor.ts` → tela ao vivo |
 | `/api/professor/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) | `professor.ts` → `ResultadoView` |
 | `/api/aluno/seminarios/{listar,detalhes}.php` | GET | `SeminarioDTO` / `SeminarioDTO[]` | `aluno.ts` → dashboard, listagem e detalhes |
-| `/api/aluno/avaliacoes/{formulario,salvar}.php` | GET/POST | `FormularioAvaliacaoAlunoDTO` (7.12) | `aluno.ts` → `/aluno/seminarios/[id]/ao-vivo` |
-| `/api/aluno/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) com privacidade (DP-036) | `aluno.ts` → detalhes e `/aluno/resultados` |
+| `/api/aluno/avaliacoes/{formulario,salvar}.php` | GET/POST | `FormularioAvaliacaoAlunoDTO` (7.12), com `grupos[].integrantes` opcional para os critérios individuais | `aluno.ts` → `/aluno/seminarios/[id]/ao-vivo` |
+| `/api/aluno/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) com critérios, notas do professor por critério e privacidade (DP-036) | `aluno.ts` → detalhes e `/aluno/resultados` |
 
 Regras de manutenção:
 
@@ -826,7 +849,7 @@ Lacunas e observações consolidadas (itens marcados como resolvidos não são p
 5. **Exclusão em lote de usuários:** decidida e implementada via `POST .../excluir-lote.php` com `{ "ids": number[] }` (DP-021); não é mais uma lacuna.
 6. **Atualização de grupos:** resolvida por `PUT /api/professor/grupos/sincronizar.php?professor_id={id}&data_id={id}` com `{ "grupos": [{ "id": number|null, "tema": string, "integrantesIds": number[] }] }` (DP-023/DP-025); implementada, não pendente.
 7. **Rotas do aluno:** as canônicas são `/aluno/seminarios/{id}/ao-vivo` e `/aluno/resultados`. As rotas `/avaliar` e `/resultados` por seminário são legado da spec; não são endpoints da API.
-8. **`ResultsView`:** legado, substituído por `ResultadoView`, que consome `ResultadoDTO` diretamente. Não recalcular nota no React.
+8. **`ResultsView`:** removido; substituído por `ResultadoView`, que consome `ResultadoDTO` diretamente e mostra os critérios do seminário. Não recalcular nota no React.
 9. **`ApresentacaoDTO`:** o array `grupos` mantém chaves `snake_case` por compatibilidade com a tela ao vivo; está formalizado na seção 7.11 e na amarração da seção 9.4.
 
 ## 12. Exemplos de resposta

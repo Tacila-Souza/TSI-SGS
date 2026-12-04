@@ -26,6 +26,7 @@ type GrupoApresentacao = {
   ordem_apresentacao: number | null
   status: string
   integrantes_ids: number[]
+  integrantes?: Array<{ alunoId: number; nome: string }>
   avaliado: boolean
   notas?: Array<{ criterioId: number; alunoId: number | null; nota: number }>
   feedback?: string
@@ -422,7 +423,9 @@ onStart={() => {
                     const chave = `${criterio.id}:u-al-${alunoId}`
                     return (
                       <div key={chave} className="flex flex-col gap-2">
-                        <Label htmlFor={`nota-${chave}`}>Aluno {alunoId}</Label>
+                        <Label htmlFor={`nota-${chave}`}>
+                          {grupoAtual.integrantes?.find((integrante) => integrante.alunoId === alunoId)?.nome ?? `Aluno ${alunoId}`}
+                        </Label>
                         <Input
                           id={`nota-${chave}`}
                           type="number"

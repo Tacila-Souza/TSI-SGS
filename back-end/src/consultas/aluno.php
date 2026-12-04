@@ -22,6 +22,7 @@ function listar_seminarios_aluno(PDO $pdo, int $alunoId): array
         'SELECT s.* FROM seminarios s
          INNER JOIN disciplina_aluno da ON da.disciplina_id = s.disciplina_id
          WHERE da.aluno_id = ?
+           AND s.status <> \'pendente\'
          ORDER BY s.id DESC'
     );
     $stmt->execute([$alunoId]);
@@ -98,12 +99,35 @@ function formulario_avaliacao_aluno(PDO $pdo, int $alunoId, int $dataId): array
         ];
     }
 
+    // Nomes dos integrantes para os critérios individuais do formulário.
+    // Mantido aqui para não alterar o DTO compartilhado do serializador.
+    $stmtIntegrantes = $pdo->prepare(
+        'SELECT ga.grupo_id, a.id AS aluno_id, a.nome_completo
+         FROM grupo_alunos ga
+         INNER JOIN alunos a ON a.id = ga.aluno_id
+         WHERE ga.grupo_id = ?
+         ORDER BY a.nome_completo'
+    );
+    $gruposApi = [];
+    foreach ($grupos as $grupo) {
+        $item = serializar_grupo($grupo);
+        $stmtIntegrantes->execute([(int) $grupo['id']]);
+        $item['integrantes'] = array_map(
+            static fn (array $aluno): array => [
+                'alunoId' => (int) $aluno['aluno_id'],
+                'nome' => (string) $aluno['nome_completo'],
+            ],
+            $stmtIntegrantes->fetchAll()
+        );
+        $gruposApi[] = $item;
+    }
+
     return [
         'seminarioId' => (int) $data['seminario_id'],
         'dataId' => $dataId,
         'dataSessao' => (string) $data['data_apresentacao'],
         'criterios' => array_map('serializar_criterio', $criterios),
-        'grupos' => array_map('serializar_grupo', $grupos),
+        'grupos' => $gruposApi,
         'minhasAvaliacoes' => array_values($minhasAvaliacoes),
     ];
 }
