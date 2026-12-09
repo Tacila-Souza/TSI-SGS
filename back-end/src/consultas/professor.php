@@ -54,10 +54,40 @@ function validar_propriedade_disciplina(PDO $pdo, int $disciplinaId, int $profes
     return $disciplina;
 }
 
-function marcar_seminario_agendado(PDO $pdo, int $seminarioId): void
+function recalcular_status_seminario(PDO $pdo, int $seminarioId): void
 {
-    $stmt = $pdo->prepare("UPDATE seminarios SET status = 'agendado' WHERE id = ? AND status = 'pendente'");
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM seminario_datas
+         WHERE seminario_id = ? AND status = 'em_andamento'"
+    );
     $stmt->execute([$seminarioId]);
+    $emAndamento = (int) $stmt->fetchColumn();
+
+    if ($emAndamento > 0) {
+        $status = 'em_andamento';
+    } else {
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM seminario_datas
+             WHERE seminario_id = ? AND status <> 'concluida'"
+        );
+        $stmt->execute([$seminarioId]);
+        $datasPendentes = (int) $stmt->fetchColumn();
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM grupos g
+             INNER JOIN seminario_datas sd ON sd.id = g.seminario_data_id
+             WHERE sd.seminario_id = ? AND g.status <> 'avaliado'"
+        );
+        $stmt->execute([$seminarioId]);
+        $gruposPendentes = (int) $stmt->fetchColumn();
+
+        $status = $datasPendentes === 0 && $gruposPendentes === 0
+            ? 'concluido'
+            : 'agendado';
+    }
+
+    $stmt = $pdo->prepare('UPDATE seminarios SET status = ? WHERE id = ?');
+    $stmt->execute([$status, $seminarioId]);
 }
 
 function listar_cursos_professor(PDO $pdo, int $professorId): array

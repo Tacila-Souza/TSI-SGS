@@ -47,6 +47,5 @@ function salvar_chamada(PDO $pdo, int $professorId, int $dataId, array $dados): 
         throw $e;
     }
 
-    marcar_seminario_agendado($pdo, (int) $seminario['id']);
     return listar_presencas_sessao($pdo, $dataId, $professorId);
 }

@@ -37,6 +37,9 @@ function carregar_apresentacao(PDO $pdo, int $professorId, int $dataId): array
         $feedback = $stmtFeedback->fetchColumn();
 
         $grupo['avaliado'] = $notas !== [];
+        $grupo['liberadoEm'] = $grupo['liberado_em'] !== null
+            ? (string) $grupo['liberado_em']
+            : null;
         $grupo['notas'] = $notas;
         $grupo['feedback'] = $feedback !== false ? (string) $feedback : '';
         if ($grupo['avaliado']) {
@@ -48,25 +51,65 @@ function carregar_apresentacao(PDO $pdo, int $professorId, int $dataId): array
         'seminarioId' => (int) $seminario['id'],
         'dataId' => $dataId,
         'dataSessao' => (string) $data['data_apresentacao'],
-        'status' => (string) $data['status'],
+        'status' => status_sessao_api((string) $data['status']),
+        'iniciadoEm' => $data['iniciado_em'] !== null ? (string) $data['iniciado_em'] : null,
+        'encerradoEm' => $data['encerrado_em'] !== null ? (string) $data['encerrado_em'] : null,
         'grupos' => $grupos,
         'gruposAvaliados' => $gruposAvaliados,
         'totalGrupos' => count($grupos),
     ];
 }
 
-function iniciar_apresentacao(PDO $pdo, int $professorId, int $dataId): array
-{
+function iniciar_apresentacao(
+    PDO $pdo,
+    int $professorId,
+    int $dataId,
+    ?int $grupoId = null
+): array {
     $data = validar_propriedade_data($pdo, $dataId, $professorId);
+    $seminarioId = (int) $data['seminario_id'];
+
+    if ($grupoId !== null) {
+        $grupo = validar_propriedade_grupo($pdo, $grupoId, $professorId);
+        if ((int) $grupo['seminario_data_id'] !== $dataId) {
+            responder_erro('Grupo não pertence a esta sessão.', 400);
+        }
+        if ($grupo['status'] === 'avaliado') {
+            responder_erro('Este grupo já foi encerrado.', 409);
+        }
+    }
 
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare("UPDATE seminario_datas SET status = 'em_andamento' WHERE id = ?");
-        $stmt->execute([$dataId]);
+        if ($data['status'] === 'agendada') {
+            $stmt = $pdo->prepare(
+                "UPDATE seminario_datas
+                 SET status = 'em_andamento', iniciado_em = NOW()
+                 WHERE id = ?"
+            );
+            $stmt->execute([$dataId]);
+        } elseif ($data['status'] !== 'em_andamento') {
+            throw new HttpErro('A apresentação desta data já foi encerrada.', 409);
+        }
 
-        $stmt = $pdo->prepare("UPDATE seminarios SET status = 'em_andamento' WHERE id = ? AND status = 'pendente'");
-        $stmt->execute([(int) $data['seminario_id']]);
+        if ($grupoId !== null) {
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM grupos
+                 WHERE seminario_data_id = ? AND status = 'em_apresentacao' AND id <> ?"
+            );
+            $stmt->execute([$dataId, $grupoId]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new HttpErro('Já existe um grupo em apresentação nesta data.', 409);
+            }
 
+            $stmt = $pdo->prepare(
+                "UPDATE grupos SET status = 'em_apresentacao'
+                 WHERE id = ? AND status <> 'avaliado'"
+            );
+            $stmt->execute([$grupoId]);
+        }
+
+        recalcular_status_seminario($pdo, $seminarioId);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -78,90 +121,189 @@ function iniciar_apresentacao(PDO $pdo, int $professorId, int $dataId): array
     return carregar_apresentacao($pdo, $professorId, $dataId);
 }
 
+function contar_grupos_pendentes_data(PDO $pdo, int $dataId): int
+{
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM grupos
+         WHERE seminario_data_id = ? AND status <> 'avaliado'"
+    );
+    $stmt->execute([$dataId]);
+    return (int) $stmt->fetchColumn();
+}
+
 function encerrar_apresentacao(
     PDO $pdo,
     int $professorId,
     int $dataId
 ): array {
-    $data = validar_propriedade_data(
-        $pdo,
-        $dataId,
-        $professorId
-    );
+    $data = validar_propriedade_data($pdo, $dataId, $professorId);
 
-    $seminarioId = (int) $data['seminario_id'];
+    if ($data['status'] === 'concluida') {
+        return [
+            'dataId' => $dataId,
+            'status' => 'finalizado',
+            'gruposPendentes' => 0,
+        ];
+    }
 
-    $stmt = $pdo->prepare(
-        "SELECT COUNT(*) FROM grupos
-         WHERE seminario_data_id = ?
-         AND status <> 'avaliado'"
-    );
-    $stmt->execute([$dataId]);
+    if ($data['status'] !== 'em_andamento') {
+        responder_erro('A apresentação desta data ainda não foi iniciada.', 409);
+    }
 
-    $pendentes = (int) $stmt->fetchColumn();
+    $pendentes = contar_grupos_pendentes_data($pdo, $dataId);
+    if ($pendentes > 0) {
+        responder_erro(
+            "Ainda existem {$pendentes} grupo(s) sem encerramento nesta data.",
+            409,
+            ['gruposPendentes' => $pendentes]
+        );
+    }
 
     $pdo->beginTransaction();
-
     try {
-        // Finaliza a sessão atual
         $stmt = $pdo->prepare(
             "UPDATE seminario_datas
-             SET status = 'concluida'
-             WHERE id = ?"
+             SET status = 'concluida', encerrado_em = NOW()
+             WHERE id = ? AND status = 'em_andamento'"
         );
-
         $stmt->execute([$dataId]);
 
-        // Verifica se todas as datas foram concluídas
-        $stmt = $pdo->prepare(
-            "SELECT COUNT(*) FROM seminario_datas
-             WHERE seminario_id = ?
-             AND status <> 'concluida'"
-        );
-
-        $stmt->execute([$seminarioId]);
-
-        $datasPendentes = (int) $stmt->fetchColumn();
-
-        // Verifica se ainda existem grupos sem avaliação
-        $stmt = $pdo->prepare(
-            "SELECT COUNT(*)
-             FROM grupos g
-             INNER JOIN seminario_datas sd
-                ON sd.id = g.seminario_data_id
-             WHERE sd.seminario_id = ?
-             AND g.status <> 'avaliado'"
-        );
-
-        $stmt->execute([$seminarioId]);
-
-        $gruposPendentes = (int) $stmt->fetchColumn();
-
-        // Finaliza o seminário quando todas as
-        // sessões e avaliações estiverem concluídas
-        if ($datasPendentes === 0 && $gruposPendentes === 0) {
-            $stmt = $pdo->prepare(
-                "UPDATE seminarios
-                 SET status = 'concluido'
-                 WHERE id = ?"
-            );
-
-            $stmt->execute([$seminarioId]);
-        }
-
+        recalcular_status_seminario($pdo, (int) $data['seminario_id']);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-
         throw $e;
     }
 
     return [
         'dataId' => $dataId,
         'status' => 'finalizado',
-        'gruposPendentes' => $pendentes,
+        'gruposPendentes' => 0,
+    ];
+}
+
+function encerrar_grupo_apresentacao(
+    PDO $pdo,
+    int $professorId,
+    int $grupoId
+): array {
+    $grupo = validar_propriedade_grupo($pdo, $grupoId, $professorId);
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare(
+            "UPDATE grupos
+             SET status = 'avaliado',
+                 liberado_em = COALESCE(liberado_em, NOW())
+             WHERE id = ?"
+        );
+        $stmt->execute([$grupoId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    $stmt = $pdo->prepare('SELECT * FROM grupos WHERE id = ?');
+    $stmt->execute([$grupoId]);
+    $atualizado = $stmt->fetch();
+
+    return [
+        'grupoId' => $grupoId,
+        'dataId' => (int) $grupo['seminario_data_id'],
+        'status' => 'avaliado',
+        'liberadoEm' => (string) $atualizado['liberado_em'],
+    ];
+}
+
+function validar_votacao_liberada(PDO $pdo, int $dataId, int $grupoId): void
+{
+    $stmt = $pdo->prepare(
+        'SELECT sd.status FROM seminario_datas sd WHERE sd.id = ?'
+    );
+    $stmt->execute([$dataId]);
+    $status = $stmt->fetchColumn();
+    if ($status === false || $status !== 'em_andamento') {
+        responder_erro('A apresentação desta data não está em andamento.', 403);
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT liberado_em FROM grupos WHERE id = ? AND seminario_data_id = ?'
+    );
+    $stmt->execute([$grupoId, $dataId]);
+    $liberadoEm = $stmt->fetchColumn();
+    if ($liberadoEm === false || $liberadoEm === null) {
+        responder_erro('A avaliação deste grupo ainda não foi liberada.', 403);
+    }
+}
+
+function estado_apresentacao(PDO $pdo, int $dataId): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT sd.*, s.tempo_apresentacao,
+                TIMESTAMPDIFF(
+                    SECOND,
+                    sd.iniciado_em,
+                    COALESCE(sd.encerrado_em, NOW())
+                ) AS segundos_decorridos
+         FROM seminario_datas sd
+         INNER JOIN seminarios s ON s.id = sd.seminario_id
+         WHERE sd.id = ?'
+    );
+    $stmt->execute([$dataId]);
+    $data = $stmt->fetch();
+    if ($data === false) {
+        responder_erro('Sessão não encontrada.', 404);
+    }
+
+    $iniciadoEm = $data['iniciado_em'] !== null ? (string) $data['iniciado_em'] : null;
+    $encerradoEm = $data['encerrado_em'] !== null ? (string) $data['encerrado_em'] : null;
+    $status = status_sessao_api((string) $data['status']);
+
+    $remainingSec = null;
+    if ($iniciadoEm !== null) {
+        $decorrido = (int) $data['segundos_decorridos'];
+        $remainingSec = max(0, (int) $data['tempo_apresentacao'] * 60 - $decorrido);
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT * FROM grupos
+         WHERE seminario_data_id = ? AND status = 'em_apresentacao'
+         ORDER BY ordem_apresentacao, id LIMIT 1"
+    );
+    $stmt->execute([$dataId]);
+    $grupo = $stmt->fetch();
+
+    $grupoAtual = null;
+    if ($grupo !== false) {
+        $stmtIntegrantes = $pdo->prepare(
+            'SELECT aluno_id FROM grupo_alunos WHERE grupo_id = ? ORDER BY aluno_id'
+        );
+        $stmtIntegrantes->execute([(int) $grupo['id']]);
+        $grupo['integrantes_ids'] = array_map(
+            'intval',
+            array_column($stmtIntegrantes->fetchAll(), 'aluno_id')
+        );
+        $grupoAtual = serializar_grupo($grupo);
+        $grupoAtual['liberadoEm'] = $grupo['liberado_em'] !== null
+            ? (string) $grupo['liberado_em']
+            : null;
+    }
+
+    return [
+        'seminarioId' => (int) $data['seminario_id'],
+        'dataId' => $dataId,
+        'dataSessao' => (string) $data['data_apresentacao'],
+        'status' => $status,
+        'iniciadoEm' => $iniciadoEm,
+        'encerradoEm' => $encerradoEm,
+        'tempoApresentacaoMin' => (int) $data['tempo_apresentacao'],
+        'remainingSec' => $remainingSec,
+        'grupoAtual' => $grupoAtual,
     ];
 }
 
@@ -194,6 +336,7 @@ function salvar_avaliacao_aluno(
     if ((int) $grupo['seminario_data_id'] !== $dataId) {
         responder_erro('Grupo não pertence a esta sessão.', 400);
     }
+    validar_votacao_liberada($pdo, $dataId, $grupoId);
 
     $stmt = $pdo->prepare('SELECT aluno_id FROM grupo_alunos WHERE grupo_id = ?');
     $stmt->execute([$grupoId]);
@@ -402,7 +545,12 @@ function salvar_avaliacao_professor(
 
         gerar_mock_avaliacoes($pdo, $dataId, $grupoId, (int) $data['seminario_id'], $integrantes);
 
-        $stmtStatus = $pdo->prepare("UPDATE grupos SET status = 'avaliado' WHERE id = ?");
+        $stmtStatus = $pdo->prepare(
+            "UPDATE grupos
+             SET status = 'avaliado',
+                 liberado_em = COALESCE(liberado_em, NOW())
+             WHERE id = ?"
+        );
         $stmtStatus->execute([$grupoId]);
 
         $pdo->commit();

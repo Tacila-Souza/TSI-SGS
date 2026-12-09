@@ -37,7 +37,7 @@ export default function AlunoSeminariosPage() {
     setCarregando(true)
     setErro('')
     alunoService.listarSeminarios(alunoId)
-      .then((lista) => { if (ativo) setSeminarios(lista.filter((s) => s.status !== 'rascunho')) })
+      .then((lista) => { if (ativo) setSeminarios(lista) })
       .catch((e) => { if (ativo) { setErro(e instanceof Error ? e.message : 'Erro ao carregar.'); toast.error(e instanceof Error ? e.message : 'Erro ao carregar.') } })
       .finally(() => { if (ativo) setCarregando(false) })
     return () => { ativo = false }

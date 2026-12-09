@@ -110,7 +110,7 @@ CREATE TABLE seminarios (
     tempo_apresentacao INT UNSIGNED NOT NULL,
     peso_professor INT UNSIGNED NOT NULL,
     peso_alunos INT UNSIGNED NOT NULL,
-    status ENUM('pendente', 'agendado', 'em_andamento', 'concluido') NOT NULL DEFAULT 'pendente',
+    status ENUM('agendado', 'em_andamento', 'concluido') NOT NULL DEFAULT 'agendado',
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
@@ -132,6 +132,8 @@ CREATE TABLE seminario_datas (
     data_apresentacao DATE NOT NULL,
     horario TIME NOT NULL,
     status ENUM('agendada', 'em_andamento', 'concluida', 'cancelada') NOT NULL DEFAULT 'agendada',
+    iniciado_em DATETIME NULL,
+    encerrado_em DATETIME NULL,
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
     CONSTRAINT fk_semdatas_seminario FOREIGN KEY (seminario_id) 
@@ -159,6 +161,7 @@ CREATE TABLE grupos (
     tema VARCHAR(200) NOT NULL,
     ordem_apresentacao INT UNSIGNED NULL,
     status ENUM('pendente', 'em_apresentacao', 'avaliado') NOT NULL DEFAULT 'pendente',
+    liberado_em DATETIME NULL,
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
     CONSTRAINT fk_grupos_seminario_data FOREIGN KEY (seminario_data_id) 

@@ -4,7 +4,6 @@ import { statusSeminarioLabel } from '@/lib/format'
 import type { SeminarioStatus } from '@/lib/types'
 
 const styles: Record<SeminarioStatus, string> = {
-  rascunho: 'bg-muted text-muted-foreground border-transparent',
   agendado: 'bg-primary/10 text-primary border-transparent',
   em_andamento:
     'bg-amber-100 text-amber-700 border-transparent dark:bg-amber-500/20 dark:text-amber-300',

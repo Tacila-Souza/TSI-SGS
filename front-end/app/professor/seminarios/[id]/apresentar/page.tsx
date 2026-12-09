@@ -5,10 +5,10 @@ import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
-import { useApp } from '@/lib/app-context'
+import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
 import { formatarDataCurta } from '@/lib/format'
 import { obterSessoesSeminario } from '@/lib/types'
-import type { Seminario } from '@/lib/types'
+import type { LiveState, Seminario } from '@/lib/types'
 import { professorService, toApiId } from '@/lib/services'
 import { PageHeader } from '@/components/page-header'
 import { LiveTimer } from '@/components/seminario/live-timer'
@@ -25,6 +25,7 @@ type GrupoApresentacao = {
   tema: string
   ordem_apresentacao: number | null
   status: string
+  liberadoEm?: string | null
   integrantes_ids: number[]
   integrantes?: Array<{ alunoId: number; nome: string }>
   avaliado: boolean
@@ -40,8 +41,6 @@ export default function ApresentarSeminarioPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { live, startLive, pauseLive, resumeLive, resetLive, finishLive, selectLiveGroup } = useApp()
-
   const professorId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_PROFESSOR_ID
     return configurado ? Number(configurado) : 1
@@ -64,7 +63,11 @@ export default function ApresentarSeminarioPage() {
   const sessao = sessoes.find((item) => item.data === dataSessao) ?? sessoes[0]
   const dataId = sessao?.id
 
-  
+  const { estado, recarregar: recarregarEstado } = useEstadoAoVivo(
+    dataId ?? null,
+    { tipo: 'professor', id: professorId },
+  )
+
 const carregar = React.useCallback(async () => {
   setCarregando(true)
   setErroCarregamento('')
@@ -123,24 +126,27 @@ const carregar = React.useCallback(async () => {
 
 
 React.useEffect(() => {
-  if (!grupoAtual || !seminario || grupoSelecionado !== null) {
-    return
-  }
-
+  if (!grupoAtual || grupoSelecionado !== null) return
   setGrupoSelecionado(grupoAtual.id)
+}, [grupoAtual, grupoSelecionado])
 
-  selectLiveGroup(
-    id,
-    `g-${grupoAtual.id}`,
-    seminario.tempoApresentacaoMin
-  )
-}, [
-  grupoAtual,
-  grupoSelecionado,
-  id,
-  selectLiveGroup,
-  seminario,
-])
+  // O cronômetro é derivado do horário de início persistido no backend.
+  const live = React.useMemo<LiveState>(() => {
+    const duracao = (seminario?.tempoApresentacaoMin ?? 15) * 60
+    const status = estado?.status === 'em_andamento'
+      ? 'em_andamento'
+      : estado?.status === 'finalizado' ? 'finalizada' : 'aguardando'
+    return {
+      seminarioId: id,
+      grupoId: estado?.grupoAtual
+        ? `g-${estado.grupoAtual.id}`
+        : grupoAtual ? `g-${grupoAtual.id}` : null,
+      status,
+      running: status === 'em_andamento' && (estado?.remainingSec ?? 0) > 0,
+      durationSec: duracao,
+      remainingSec: estado?.remainingSec ?? duracao,
+    }
+  }, [estado, grupoAtual, id, seminario?.tempoApresentacaoMin])
 
   React.useEffect(() => {
     if (!grupoAtual) return
@@ -165,7 +171,7 @@ React.useEffect(() => {
   }
   const sessaoFinalizada = sessao.status === 'finalizado'
   const chamadaRealizada = Object.values(sessao.presenca).some(Boolean)
-  const gruposAvaliados = grupos.filter((grupo) => grupo.avaliado).length
+  const gruposAvaliados = grupos.filter((grupo) => grupo.avaliado || grupo.status === 'avaliado').length
   const todosAvaliados = grupos.length > 0 && gruposAvaliados === grupos.length
 
 if (erroCarregamento) {
@@ -209,16 +215,34 @@ if (erroCarregamento) {
   }
 
   function selecionarGrupo(grupoId: number) {
-  if (!seminario) return
+    setGrupoSelecionado(grupoId)
+  }
 
-  setGrupoSelecionado(grupoId)
+  async function iniciarApresentacao() {
+    if (!dataId || !grupoAtual) return
+    try {
+      await professorService.iniciarApresentacao(
+        professorId,
+        dataId,
+        grupoAtual.id,
+      )
+      await Promise.all([carregar(), recarregarEstado()])
+      toast.success('Apresentação iniciada. Os alunos foram atualizados.')
+    } catch (erro) {
+      toast.error(mensagemErro(erro))
+    }
+  }
 
-  selectLiveGroup(
-    id,
-    `g-${grupoId}`,
-    seminario.tempoApresentacaoMin
-  )
-}
+  async function encerrarGrupo() {
+    if (!grupoAtual) return
+    try {
+      await professorService.encerrarGrupoApresentacao(professorId, grupoAtual.id)
+      await Promise.all([carregar(), recarregarEstado()])
+      toast.success('Apresentação do grupo encerrada e avaliação liberada.')
+    } catch (erro) {
+      toast.error(mensagemErro(erro))
+    }
+  }
 
   async function salvarAvaliacao() {
     if (!grupoAtual) return
@@ -267,10 +291,8 @@ async function concluirSessao() {
       dataId!
     )
 
-    finishLive()
-
     // Busca novamente o status da sessão no banco
-    await carregar()
+    await Promise.all([carregar(), recarregarEstado()])
 
     setShowFinish(true)
 
@@ -344,39 +366,33 @@ async function concluirSessao() {
             <CardContent className="flex flex-col items-center gap-4 py-8">
               <LiveTimer
                 live={live}
-                canStart={grupos.length > 0}
-                
-onStart={() => {
-  if (!chamadaRealizada) {
-    setShowAttendanceAlert(true)
-    return
-  }
-
-  if (grupoAtual) {
-    startLive(
-      id,
-      `g-${grupoAtual.id}`,
-      seminario.tempoApresentacaoMin
-    )
-  }
-}}
-
-                onPause={pauseLive}
-                onResume={resumeLive}
-                onReset={resetLive}
+                canStart={grupos.length > 0 && Boolean(dataId)}
+                onStart={() => {
+                  if (!chamadaRealizada) {
+                    setShowAttendanceAlert(true)
+                    return
+                  }
+                  void iniciarApresentacao()
+                }}
               />
+              {estado?.iniciadoEm && (
+                <p className="text-center text-sm text-muted-foreground">
+                  Apresentação iniciada em {new Date(estado.iniciadoEm).toLocaleString('pt-BR')}
+                </p>
+              )}
               <div className="flex w-full max-w-xl flex-col items-center gap-3">
                 <p className="rounded-md border bg-muted/50 px-4 py-3 text-center text-sm text-muted-foreground">
                   Você pode clicar em “Editar Avaliação” em qualquer grupo acima para ajustar notas antes de finalizar esta data.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {todosAvaliados ? (
-                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar essa data</Button>
-                  ) : (
-                    <Button variant="outline" onClick={() => { finishLive(); toast.success('Apresentação encerrada. Avalie os grupos restantes para finalizar esta data.') }}>
-                      Encerrar apresentação
+                  {grupoAtual && live.status === 'em_andamento' && estado?.grupoAtual?.id === grupoAtual.id && (
+                    <Button variant="outline" onClick={() => void encerrarGrupo()}>
+                      Encerrar apresentação do grupo
                     </Button>
                   )}
+                  {todosAvaliados ? (
+                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar essa data</Button>
+                  ) : null}
                 </div>
               </div>
             </CardContent>

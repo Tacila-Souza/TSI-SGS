@@ -37,7 +37,7 @@ import {
 } from '@/components/ui/empty'
 
 export default function ProfessorDashboard() {
-  const { currentUser, live } = useApp()
+  const { currentUser } = useApp()
   const [meus, setMeus] = React.useState<Seminario[]>([])
   const [carregando, setCarregando] = React.useState(true)
 
@@ -48,18 +48,37 @@ export default function ProfessorDashboard() {
 
   React.useEffect(() => {
     let ativo = true
-    setCarregando(true)
-    professorService.listarSeminarios(professorId)
-      .then((lista) => { if (ativo) setMeus(lista) })
-      .catch((erro) => {
+    let emCurso = false
+
+    const carregar = async () => {
+      if (emCurso || document.hidden) return
+      emCurso = true
+      setCarregando(true)
+      try {
+        const lista = await professorService.listarSeminarios(professorId)
+        if (ativo) setMeus(lista)
+      } catch (erro) {
         if (ativo) toast.error(erro instanceof Error ? erro.message : 'Erro ao carregar seminários.')
-      })
-      .finally(() => { if (ativo) setCarregando(false) })
-    return () => { ativo = false }
+      } finally {
+        emCurso = false
+        if (ativo) setCarregando(false)
+      }
+    }
+
+    void carregar()
+    const intervalo = window.setInterval(carregar, 5000)
+    const aoVoltar = () => { if (!document.hidden) void carregar() }
+    document.addEventListener('visibilitychange', aoVoltar)
+
+    return () => {
+      ativo = false
+      window.clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
   }, [professorId])
 
   const proximos = meus
-    .filter((seminario) => seminario.status !== 'rascunho' && obterSessoesSeminario(seminario).some((sessao) => sessao.status !== 'finalizado'))
+    .filter((seminario) => obterSessoesSeminario(seminario).some((sessao) => sessao.status !== 'finalizado'))
     .sort((a, b) => {
       const proximaData = (seminario: typeof a) => obterSessoesSeminario(seminario).find((sessao) => sessao.status !== 'finalizado')?.data ?? seminario.data
       return proximaData(a).localeCompare(proximaData(b))
@@ -123,7 +142,7 @@ export default function ProfessorDashboard() {
             </Empty>
           ) : (
             proximos.map((s) => {
-              const estaAoVivo = live.seminarioId === s.id && live.status === 'em_andamento'
+              const estaAoVivo = s.status === 'em_andamento'
               return (
               <div
                 key={s.id}
@@ -145,7 +164,7 @@ export default function ProfessorDashboard() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                     <span>{s.horario} · {s.grupos.length} grupos</span>
-                    {obterSessoesSeminario(s).map((sessao) => <Badge key={sessao.data} variant={sessao.status === 'finalizado' ? 'outline' : 'secondary'} className={sessao.status === 'finalizado' ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : ''}>{formatarDataCurta(sessao.data)} — {sessao.status === 'finalizado' ? 'Concluída' : 'Pendente'}</Badge>)}
+                    {obterSessoesSeminario(s).map((sessao) => <Badge key={sessao.data} variant={sessao.status === 'finalizado' ? 'outline' : 'secondary'} className={sessao.status === 'finalizado' ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : ''}>{formatarDataCurta(sessao.data)} — {sessao.status === 'finalizado' ? 'Concluída' : sessao.status === 'em_andamento' ? 'Em andamento' : 'Agendada'}</Badge>)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

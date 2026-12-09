@@ -318,7 +318,7 @@ O `DELIMITER $$` de `02_trigger_exclusividade.sql` é uma diretiva do cliente `m
 - **Frontend integrado, mas dependente da API:** as telas consomem `lib/services`; sem o backend rodando, elas falham ao carregar. Isso é esperado no handoff.
 - **IDs diferentes:** o banco usa inteiros; o frontend usa strings prefixadas. A conversão é responsabilidade de `lib/services`.
 - **Nomes diferentes:** o banco usa `nome_completo`, `matricula`, `ano_matricula`, `cursos.sigla`; o frontend usa `nome`, `registro`, `anoMatricula`, `sigla`. O contrato define o de-para.
-- **Enums diferentes:** `pendente`/`concluido` no banco vs `rascunho`/`finalizado` no frontend; `aluno` vs `par`. O contrato define o de-para.
+- **Enums diferentes:** `concluido`/`finalizado` no banco vs `finalizado` no frontend; `aluno` vs `par`. `pendente`/`rascunho` foram eliminados de `seminarios`; `grupos` mantém `pendente` como "aguardando apresentação". O contrato define o de-para.
 - **`Turma` não é uma tabela:** no frontend, `Turma` representa uma disciplina com dados do curso. O `id` de `Turma` é o `id` de `disciplinas`.
 - **Campos derivados:** `Turma.nome` vem de `cursos.sigla` (agora persistida); `Grupo.nome` e `chamadaRealizada` são derivados. `Turma.periodo` e `Criterio.descricao` foram removidos do protótipo; período existe apenas no cadastro de aluno.
 - **`chamadaRealizada`:** não existe no schema; deve ser derivada da existência de registros em `presencas` para a sessão.

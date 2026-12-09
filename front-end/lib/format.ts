@@ -34,8 +34,7 @@ export function formatarNota(n: number | null): string {
 }
 
 export const statusSeminarioLabel: Record<SeminarioStatus, string> = {
-  rascunho: 'Rascunho',
   agendado: 'Agendado',
-  em_andamento: 'Em andamento',
+  em_andamento: 'Ao vivo',
   finalizado: 'Finalizado',
 }

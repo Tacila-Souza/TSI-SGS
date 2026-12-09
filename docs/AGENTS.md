@@ -97,7 +97,7 @@ Se a tarefa for de frontend, leia também `front-end/lib/types.ts` e `front-end/
 - O `AppProvider` é a fachada de estado; pode mudar por dentro, mas os componentes devem mudar o mínimo possível.
 - Código novo não importa `mock-data.ts`; os mocks são legado de demonstração.
 - `Criterio` não possui `descricao`; `Turma` não possui `periodo`; `Curso` possui `sigla`.
-- `LiveState` (cronômetro e grupo em apresentação) é somente do cliente; não tentar persisti-lo nem derivá-lo do banco.
+- O estado ao vivo é persistido no backend: `seminario_datas.status`, `iniciado_em`, `encerrado_em` e `grupos.status = 'em_apresentacao'`/`liberado_em`. O React apenas apresenta o estado recebido; cronômetro é calculado a partir de `iniciado_em` (DP-040/DP-041/DP-043).
 - O cálculo oficial de notas vem de `/api/professor/resultados/compilar.php` ou `/api/aluno/resultados/compilar.php`, conforme o perfil; não duplicar a fórmula no React.
 - Se um tipo do frontend mudar, atualizar o contrato JSON e os mapeamentos.
 

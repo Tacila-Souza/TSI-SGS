@@ -421,9 +421,11 @@ Todos os endpoints abaixo exigem `?professor_id={id}`.
 | GET | `/api/professor/presencas/listar.php?professor_id={id}&data_id={id}` | Lista a chamada da sessão. |
 | POST | `/api/professor/presencas/salvar.php?professor_id={id}&data_id={id}` | Salva a chamada em lote. |
 | GET | `/api/professor/apresentacao/carregar.php?professor_id={id}&data_id={id}` | Carrega cronograma e rubrica da tela ao vivo. |
-| POST | `/api/professor/apresentacao/iniciar.php?professor_id={id}&data_id={id}` | Marca a sessão como em andamento. |
+| POST | `/api/professor/apresentacao/iniciar.php?professor_id={id}&data_id={id}&grupo_id={id}` | Inicia a sessão (grava `iniciado_em`) e coloca o grupo em `em_apresentacao`; idempotente na reconexão. |
+| GET | `/api/professor/apresentacao/estado.php?professor_id={id}&data_id={id}` | Estado oficial da apresentação, com `iniciadoEm`, `encerradoEm`, `remainingSec` e `grupoAtual`. |
+| POST | `/api/professor/apresentacao/encerrar-grupo.php?professor_id={id}&grupo_id={id}` | Encerra a apresentação do grupo e libera a avaliação por pares (`liberado_em`); não altera data nem seminário. |
 | POST | `/api/professor/apresentacao/salvar-avaliacao.php?professor_id={id}&data_id={id}&grupo_id={id}` | Salva notas e feedback, com transação. |
-| POST | `/api/professor/apresentacao/encerrar.php?professor_id={id}&data_id={id}` | Conclui a sessão. |
+| POST | `/api/professor/apresentacao/encerrar.php?professor_id={id}&data_id={id}` | Conclui a sessão (grava `encerrado_em`) e recalcula o status do seminário; exige todos os grupos encerrados. |
 | GET | `/api/professor/resultados/compilar.php?professor_id={id}&data_id={id}` | Compila ranking e detalhamento. |
 
 **Aluno**
@@ -434,7 +436,8 @@ Todos os endpoints abaixo exigem `?aluno_id={id}`.
 | ------ | -------- | ---------- |
 | GET | `/api/aluno/seminarios/listar.php?aluno_id={id}` | Seminários das disciplinas em que o aluno está matriculado. |
 | GET | `/api/aluno/seminarios/detalhes.php?aluno_id={id}&id={id}` | Detalhes, datas, grupos e presença. |
-| GET | `/api/aluno/avaliacoes/formulario.php?aluno_id={id}&data_id={id}` | Rubrica e grupos elegíveis para avaliação. |
+| GET | `/api/aluno/apresentacao/estado.php?aluno_id={id}&data_id={id}` | Estado oficial da apresentação para o aluno (polling de ~5 s). |
+| GET | `/api/aluno/avaliacoes/formulario.php?aluno_id={id}&data_id={id}` | Rubrica e grupos com avaliação liberada. |
 | POST | `/api/aluno/avaliacoes/salvar.php?aluno_id={id}&data_id={id}&grupo_id={id}` | Registra a avaliação do aluno. |
 | GET | `/api/aluno/resultados/compilar.php?aluno_id={id}&data_id={id}` | Resultados permitidos ao aluno. |
 
@@ -930,7 +933,7 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-013 | Período existe apenas no cadastro de aluno, via `ano_matricula` + `semestre_entrada`. `Turma.periodo` foi removido. | Nenhuma tabela de curso/disciplina precisa de coluna de período. |
 | DP-014 | Os scripts SQL são aplicados em ordem pelo cliente `mysql`; `DELIMITER $$` é diretiva do cliente, não do servidor. | O trigger é criado corretamente; `01_schema_ddl.sql` é destrutivo e usado só na inicialização. |
 | DP-015 | O coordenador continua sendo a identidade fixa `u-coord`, sem tabela no banco. | Não há cadastro/login de admin no MVP; o perfil é apenas uma chave de UI. |
-| DP-016 | `LiveState` (cronômetro, grupo selecionado, play/pause) permanece somente no cliente. | Recarregar a página reinicia o cronômetro; o backend persiste apenas status de sessão/grupo, notas, feedbacks e presença. |
+| DP-016 | O estado ao vivo é persistido no backend (`seminario_datas.status`, `iniciado_em`, `encerrado_em`); o React apenas apresenta o estado recebido. Substitui a decisão antiga de manter `LiveState` somente no cliente. | Reconexão e novo login recuperam a apresentação sem reiniciá-la; professor e alunos veem o mesmo estado. |
 | DP-017 | Integridade entre sessão e grupo de avaliação, e entre presença e matrícula na disciplina, é validada na aplicação. O banco cobre a exclusividade de grupo por data nos triggers de `INSERT` e `UPDATE`. | Evita regras ocultas em triggers para validações complexas; o endpoint retorna `400` com mensagem clara. |
 | DP-018 | Credenciais locais ficam em `back-end/.env`, não versionado. `back-end/.env.example` é versionado sem senha; `.gitignore` da raiz ignora `.env` e `.env.*`, exceto o example. | Nenhuma senha entra no repositório; novos devs copiam o example e preenchem localmente. |
 | DP-019 | `PROFESSOR_PADRAO=1` e `ALUNO_PADRAO=1` são constantes expostas pelo bootstrap. A query string continua obrigatória. | Testes são simplificados sem alterar o contrato nem enfraquecer a validação de identidade. |
@@ -943,10 +946,10 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-026 | Erros `SQLSTATE 45000` dos triggers são traduzidos pelo handler global para `400` com a mensagem da regra de negócio. | O frontend recebe mensagens legíveis em vez de um `500` genérico. |
 | DP-027 | Os selects de curso/disciplina do formulário de seminário consomem a API e listam cursos/disciplinas cadastrados no banco. A propriedade do professor ainda é validada no cadastro/edição do seminário. | Nenhum dado mockado aparece no formulário; o usuário vê exatamente o que cadastrou na área admin. |
 | DP-028 | A página de detalhes do seminário carrega o DTO da API (`detalhes.php`), os alunos via `alunos/listar.php` e groups/presença via endpoints de professor. O ID da URL é prefixado no frontend e convertido para numérico no service. | O redirecionamento após criar mostra os dados recém-salvos; não depende mais do estado em memória do `AppProvider`. |
-| DP-029 | Dashboard e apresentação do professor consomem `listarSeminarios`, `carregarApresentacao` e `salvarAvaliacao`; o cronômetro permanece local. | O painel reflete seminários criados pela API e a avaliação é gravada no banco. |
+| DP-029 | Dashboard e apresentação do professor consomem `listarSeminarios`, `carregarApresentacao`, `estadoApresentacao` e `salvarAvaliacao`; o cronômetro é calculado no backend a partir de `iniciado_em`. | O painel reflete o estado persistido e a avaliação é gravada no banco; pausa e reinício não existem durante a apresentação. |
 | DP-030 | Resultados são compilados por `resultados/compilar.php` e renderizados por `ResultadoView` a partir do `ResultadoDTO`. | Mais nenhum cálculo de nota no React; o componente antigo `ResultsView` fica legado. |
 | DP-031 | Grupos, presença e resultados são escopados por `seminario_data_id`, permitindo múltiplas datas independentes. | Trocar a data na UI recarrega corretamente grupos, chamada e ranking daquela sessão. |
-| DP-032 | O status do seminário passa de `pendente` para `agendado` ao criar/editar o primeiro grupo, sincronizar grupos ou salvar a primeira chamada. | Regra RN-004 aplicada no backend, independente da tela que disparou a ação. |
+| DP-032 | O status do seminário é `agendado` já no cadastro, sem depender de grupos ou chamada. `pendente` foi eliminado do enum de `seminarios`. | O aluno passa a ver o seminário cadastrado imediatamente; não há mais transição implícita em operações de grupo/presença. |
 | DP-033 | `apresentacao/carregar.php` devolve as notas e o feedback já salvos do professor por grupo. | Clicar em “Editar Avaliação” ou trocar de grupo e voltar recupera os valores persistidos, sem recarregar do zero. |
 | DP-034 | Aluno só acessa seminários da disciplina em que está matriculado, validado no backend por `validar_matricula_seminario`. | Nenhuma tela do aluno depende de filtro no cliente para segurança. |
 | DP-035 | Avaliação do aluno exige presença na chamada e bloqueia autoavaliação; as notas são upsertadas com `tipo_avaliador = 'aluno'`. | Regras RN-003/RN-004 aplicadas também no endpoint, não só na UI. |
@@ -954,4 +957,8 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-037 | Formatos de resposta antes implícitos (`ApresentacaoDTO`, `FormularioAvaliacaoAlunoDTO`, chamada e encerramento) passam a ser definidos no contrato e amarrados ao consumidor na seção 9.4; o pacote de handoff entrega `back-end/` vazio. | A equipe reimplementa o backend com um único índice endpoint → DTO → tela, sem precisar inferir shapes das specs ou do código antigo. |
 | DP-038 | A exclusão em lote de professores é implementada apesar da especificação antiga indicar que ficaria fora do MVP. | O catálogo da seção 6.3.7 e o `adminService.excluirProfessoresLote` do frontend já dependem dela; sem o endpoint a seleção múltipla falharia. |
 | DP-039 | `GET /api/admin/disciplinas/listar.php` aceita `?curso_id=` opcional: sem o filtro devolve todas as disciplinas, com ele devolve apenas as do curso. | O service do frontend chama o endpoint nas duas formas; aceitar ambos evita `400` em fluxos legítimos sem alterar o contrato. |
+| DP-040 | `seminario_datas` persiste `iniciado_em` e `encerrado_em`; `grupos` persiste `liberado_em`. Não há booleano redundante: `status` é o estado e os horários são fatos. | Cronômetro e janela de votação têm origem única no banco, sem duplicação de informação. |
+| DP-041 | `seminarios.status` é agregado das datas: `em_andamento` se alguma data está em andamento; `concluido` se todas as datas estão concluídas e todos os grupos avaliados. O recálculo ocorre somente na operação de nível de data. | Encerrar um grupo nunca finaliza a data nem o seminário; os três níveis são independentes e coerentes. |
+| DP-042 | A liberação da avaliação por pares é explícita por grupo (`liberado_em`), preenchida ao encerrar a apresentação do grupo ou ao salvar a nota do professor. O backend valida liberação e janela em `formulario.php` e `salvar.php`. | Sem votação antes da liberação, sem avaliação de grupos que ainda não chegaram à etapa e sem envios fora da janela. |
+| DP-043 | Atualização entre perfis usa polling de ~5 s em endpoints de estado, com pausa quando a aba não está ativa e trava contra requisições sobrepostas. | Funciona com `php -S` (single-threaded), sem exigir SSE/WebSocket; o DTO de estado permite migrar para SSE depois sem mudar a tela. |
 

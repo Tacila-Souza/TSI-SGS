@@ -12,6 +12,8 @@ if ($dataId === null) {
     responder_erro('O parâmetro data_id é obrigatório.', 400);
 }
 
-$apresentacao = iniciar_apresentacao($pdo, $professorId, $dataId);
+$grupoId = query_int('grupo_id');
+
+$apresentacao = iniciar_apresentacao($pdo, $professorId, $dataId, $grupoId);
 
 responder_sucesso($apresentacao, 200, 'Apresentação iniciada.');

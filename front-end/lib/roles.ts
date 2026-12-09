@@ -67,7 +67,7 @@ export const ATRIBUICOES_POR_NIVEL: Record<Role, NivelAtribuicoes> = {
       'Notas por critério + feedback escrito; uma avaliação por grupo.',
       'Não acessa permissões de professor ou admin.',
       'Resultados com privacidade: detalhes/feedbacks só do próprio grupo (DP-036).',
-      'Não vê seminários em rascunho.',
+      'Só acompanha seminários cadastrados das disciplinas em que está matriculado.',
     ],
   },
 }

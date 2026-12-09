@@ -95,6 +95,9 @@ function serializar_grupo(array $r): array
         'integrantesIds' => array_map('intval', $r['integrantes_ids'] ?? []),
         'ordem' => $ordem,
         'status' => (string) ($r['status'] ?? 'pendente'),
+        'liberadoEm' => isset($r['liberado_em']) && $r['liberado_em'] !== null
+            ? (string) $r['liberado_em']
+            : null,
     ];
 }
 
@@ -102,6 +105,7 @@ function status_sessao_api(string $status): string
 {
     return match ($status) {
         'concluida' => 'finalizado',
+        'em_andamento' => 'em_andamento',
         default => 'agendado',
     };
 }
@@ -109,7 +113,6 @@ function status_sessao_api(string $status): string
 function status_seminario_api(string $status): string
 {
     return match ($status) {
-        'pendente' => 'rascunho',
         'concluido' => 'finalizado',
         default => $status,
     };
@@ -133,6 +136,12 @@ function serializar_sessao(array $r): array
         'presenca' => $presenca,
         'chamadaRealizada' => !empty($r['presencas']),
         'status' => status_sessao_api((string) $r['status']),
+        'iniciadoEm' => isset($r['iniciado_em']) && $r['iniciado_em'] !== null
+            ? (string) $r['iniciado_em']
+            : null,
+        'encerradoEm' => isset($r['encerrado_em']) && $r['encerrado_em'] !== null
+            ? (string) $r['encerrado_em']
+            : null,
     ];
 }
 
