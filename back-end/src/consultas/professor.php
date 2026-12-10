@@ -122,10 +122,11 @@ function listar_alunos_disciplina(PDO $pdo, int $professorId, int $disciplinaId)
     validar_propriedade_disciplina($pdo, $disciplinaId, $professorId);
 
     $stmt = $pdo->prepare(
-        "SELECT a.id, a.nome_completo, a.email, a.matricula, a.ano_matricula, a.semestre_entrada, a.status
+        "SELECT a.id, a.nome_completo, u.email, a.matricula, a.ano_matricula, a.semestre_entrada
          FROM alunos a
+         INNER JOIN usuarios u ON u.id = a.usuario_id
          INNER JOIN disciplina_aluno da ON da.aluno_id = a.id
-         WHERE da.disciplina_id = ? AND a.status = 'ativo'
+         WHERE da.disciplina_id = ?
          ORDER BY a.nome_completo"
     );
     $stmt->execute([$disciplinaId]);

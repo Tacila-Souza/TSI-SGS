@@ -18,23 +18,35 @@ $email = campo_email($dados);
 $registro = campo_texto($dados, 'registro', 30);
 $anoMatricula = campo_int($dados, 'anoMatricula', 2000);
 $semestreEntrada = campo_enum($dados, 'semestreEntrada', ['1', '2']);
-$status = campo_enum($dados + ['status' => $aluno['status']], 'status', ['ativo', 'inativo']);
 
-foreach ([
-    'email' => $email,
-    'matricula' => $registro,
-] as $coluna => $valor) {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM alunos WHERE {$coluna} = ? AND id <> ?");
-    $stmt->execute([$valor, $id]);
-    if ((int) $stmt->fetchColumn() > 0) {
-        throw new HttpErro('E-mail ou matrícula já cadastrado.', 409);
-    }
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE email = ? AND id <> ?');
+$stmt->execute([$email, (int) $aluno['usuario_id']]);
+if ((int) $stmt->fetchColumn() > 0) {
+    throw new HttpErro('Este e-mail já está cadastrado.', 409);
 }
 
-$stmt = $pdo->prepare(
-    'UPDATE alunos SET nome_completo = ?, email = ?, matricula = ?, ano_matricula = ?, semestre_entrada = ?, status = ? WHERE id = ?'
-);
-$stmt->execute([$nome, $email, $registro, $anoMatricula, (int) $semestreEntrada, $status, $id]);
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM alunos WHERE matricula = ? AND id <> ?');
+$stmt->execute([$registro, $id]);
+if ((int) $stmt->fetchColumn() > 0) {
+    throw new HttpErro('Esta matrícula já está cadastrada.', 409);
+}
+
+$pdo->beginTransaction();
+try {
+    $stmt = $pdo->prepare(
+        'UPDATE alunos SET nome_completo = ?, matricula = ?, ano_matricula = ?, semestre_entrada = ? WHERE id = ?'
+    );
+    $stmt->execute([$nome, $registro, $anoMatricula, (int) $semestreEntrada, $id]);
+
+    $stmt = $pdo->prepare('UPDATE usuarios SET email = ? WHERE id = ?');
+    $stmt->execute([$email, (int) $aluno['usuario_id']]);
+    $pdo->commit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    throw $e;
+}
 
 responder_sucesso(
     serializar_aluno(buscar_aluno($pdo, $id)),

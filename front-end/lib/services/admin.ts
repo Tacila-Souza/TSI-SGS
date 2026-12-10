@@ -1,6 +1,7 @@
 import { api } from './api'
 import { mapCurso, mapDisciplina, mapUsuario, toApiId } from './mappers'
 import type {
+  AdministradorPayload,
   AlunoPayload,
   Curso,
   CursoPayload,
@@ -27,10 +28,9 @@ function dados<T>(envelope: Envelope<T>): T {
 }
 
 export const adminService = {
-  async listarAlunos(incluirInativos = false, busca = ''): Promise<User[]> {
+  async listarAlunos(busca = ''): Promise<User[]> {
     const params = new URLSearchParams()
     if (busca) params.set('busca', busca)
-    if (incluirInativos) params.set('incluir_inativos', '1')
     const sufixo = params.toString() ? `?${params}` : ''
     const resposta = await api.get<UsuarioDTO[]>(`/api/admin/alunos/listar.php${sufixo}`)
     return dados(resposta).map(mapUsuario)
@@ -49,22 +49,9 @@ export const adminService = {
     return mapUsuario(dados(resposta))
   },
 
-  async excluirAluno(id: number | string): Promise<void> {
-    await api.del(`/api/admin/alunos/excluir.php?id=${toApiId(id)}`)
-  },
-
-  async excluirAlunosLote(ids: Array<number | string>): Promise<number> {
-    const resposta = await api.post<{ afetados: number }>(
-      '/api/admin/alunos/excluir-lote.php',
-      { ids: ids.map(toApiId) },
-    )
-    return dados(resposta).afetados
-  },
-
-  async listarProfessores(incluirInativos = false, busca = ''): Promise<User[]> {
+  async listarProfessores(busca = ''): Promise<User[]> {
     const params = new URLSearchParams()
     if (busca) params.set('busca', busca)
-    if (incluirInativos) params.set('incluir_inativos', '1')
     const sufixo = params.toString() ? `?${params}` : ''
     const resposta = await api.get<UsuarioDTO[]>(`/api/admin/professores/listar.php${sufixo}`)
     return dados(resposta).map(mapUsuario)
@@ -83,16 +70,20 @@ export const adminService = {
     return mapUsuario(dados(resposta))
   },
 
-  async excluirProfessor(id: number | string): Promise<void> {
-    await api.del(`/api/admin/professores/excluir.php?id=${toApiId(id)}`)
+  async listarAdministradores(busca = ''): Promise<User[]> {
+    const params = new URLSearchParams()
+    if (busca) params.set('busca', busca)
+    const sufixo = params.toString() ? `?${params}` : ''
+    const resposta = await api.get<UsuarioDTO[]>(`/api/admin/administradores/listar.php${sufixo}`)
+    return dados(resposta).map(mapUsuario)
   },
 
-  async excluirProfessoresLote(ids: Array<number | string>): Promise<number> {
-    const resposta = await api.post<{ afetados: number }>(
-      '/api/admin/professores/excluir-lote.php',
-      { ids: ids.map(toApiId) },
+  async cadastrarAdministrador(payload: AdministradorPayload): Promise<User> {
+    const resposta = await api.post<UsuarioDTO>(
+      '/api/admin/administradores/cadastrar.php',
+      payload,
     )
-    return dados(resposta).afetados
+    return mapUsuario(dados(resposta))
   },
 
   async listarCursos(): Promise<Curso[]> {

@@ -55,7 +55,7 @@
 | 201 | Cadastro concluído. |
 | 204 | Preflight CORS (`OPTIONS`), sem corpo. |
 | 400 | Dados inválidos ou regra de negócio violada. |
-| 401 | Reservado para autenticação real; não usado no MVP. |
+| 401 | Sessão ausente, inválida ou credenciais incorretas. |
 | 403 | Recurso pertence a outro usuário/perfil. |
 | 404 | Registro não encontrado. |
 | 409 | Unicidade ou dependência que impede exclusão. |
@@ -141,7 +141,7 @@
 | Avaliação | `professor` | `professor` | |
 | Avaliação | `aluno` | `par` | “Par” = avaliação por outro aluno. |
 | Grupo | `pendente`, `em_apresentacao`, `avaliado` | `pendente`, `em_apresentacao`, `avaliado` | `liberadoEm` indica que a avaliação por pares foi liberada para aquele grupo. |
-| Usuário | `ativo`, `inativo` | `ativo`, `inativo` | |
+| Usuário | sem `status`; `tipo_usuario` = `administrador`, `professor`, `aluno` | `coordenador`, `professor`, `aluno` | Sem ativação/desativação nesta etapa. |
 | Perfil | `aluno`, `professor` | `aluno`, `professor` | O admin é `coordenador`, sem registro no banco. |
 
 ## 6. Datas, horários e números
@@ -171,7 +171,6 @@ Usado em listagens administrativas, seleção de perfil e dados do usuário loga
   "nome": "Ana Beatriz Souza",
   "email": "ana.beatriz.souza@aluno.instituto.edu.br",
   "role": "aluno",
-  "status": "ativo",
   "registro": "20261001",
   "turmaIds": [1],
   "anoMatricula": 2026,
@@ -181,12 +180,11 @@ Usado em listagens administrativas, seleção de perfil e dados do usuário loga
 
 | Campo | Tipo | Obrigatório | Origem |
 | --- | --- | --- | --- |
-| `id` | number | sim | `alunos.id` ou `professores.id` |
+| `id` | number | sim | `alunos.id`, `professores.id` ou `administradores.id` |
 | `nome` | string | sim | `nome_completo` |
-| `email` | string | sim | `email` |
-| `role` | `"aluno"` \| `"professor"` \| `"coordenador"` | sim | tabela de origem; admin fixo |
-| `status` | `"ativo"` \| `"inativo"` | sim | `status` |
-| `registro` | string | sim | `matricula` (aluno) ou `registro` (professor) |
+| `email` | string | sim | `usuarios.email` (JOIN por `usuario_id`) |
+| `role` | `"aluno"` \| `"professor"` \| `"coordenador"` | sim | `usuarios.tipo_usuario` (`administrador` → `coordenador`) |
+| `registro` | string | sim | `matricula` (aluno) ou `registro` (professor/admin) |
 | `turmaIds` | number[] | sim | disciplinas do aluno/professor |
 | `anoMatricula` | number | não | somente aluno |
 | `semestreEntrada` | `"1"` \| `"2"` | não | somente aluno |
@@ -808,7 +806,9 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 
 | Endpoint | Método | DTO de resposta | Consumidor no frontend |
 | --- | --- | --- | --- |
-| `/api/admin/{alunos,professores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
+| `/api/admin/{alunos,professores,administradores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
+| `/api/auth/login.php`, `me.php`, `logout.php` | POST/GET | `UsuarioDTO` ou `{ primeiroAcesso, email }` | `auth.ts` → login, hidratação e logout |
+| `/api/auth/primeiro-acesso/{validar,salvar}.php`, `/api/auth/recuperacao/{validar,redefinir}.php` | POST | `{ token }` / `{ primeiroAcessoConcluido }` / `{ senhaRedefinida }` | `auth.ts` → primeiro acesso e recuperação |
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |

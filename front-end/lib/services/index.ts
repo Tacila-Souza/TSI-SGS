@@ -1,4 +1,5 @@
 export { api, ApiError } from './api'
+export { authService } from './auth'
 export { adminService } from './admin'
 export { professorService } from './professor'
 export { alunoService } from './aluno'

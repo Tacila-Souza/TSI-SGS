@@ -3,11 +3,11 @@
 import * as React from 'react'
 import { toast } from 'sonner'
 import { avaliacoesIniciais, seminarios as seminariosMock } from './mock-data'
-import { adminService } from './services'
+import { adminService, authService } from './services'
+import type { ResultadoLogin } from './services/auth'
 import type {
   Avaliacao,
   LiveState,
-  Role,
   Seminario,
   User,
 } from './types'
@@ -21,16 +21,15 @@ interface AppContextValue {
   avaliacoes: Avaliacao[]
   live: LiveState
 
-  loginAs: (user: User) => void
-  logout: () => void
+  login: (email: string, senha: string) => Promise<ResultadoLogin>
+  carregarPerfil: () => Promise<void>
+  logout: () => Promise<void>
   /** Banner modal com atribuições do nível exibido ao entrar no perfil. */
   mostrarAtribuicoes: boolean
   fecharAtribuicoes: () => void
 
   addUsuario: (u: Omit<User, 'id'>) => Promise<void>
   updateUsuario: (id: string, patch: Partial<User>) => Promise<void>
-  toggleUsuarioStatus: (id: string) => Promise<void>
-  removeUsuarios: (ids: string[]) => Promise<void>
 
   addSeminario: (s: Omit<Seminario, 'id'>) => string
   updateSeminario: (id: string, patch: Partial<Seminario>) => void
@@ -62,18 +61,6 @@ selectLiveGroup: (
 
 const AppContext = React.createContext<AppContextValue | null>(null)
 
-const PERFIL_SESSION_KEY = 'sgs-perfil-atual'
-
-function perfilArmazenado(): User | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const bruto = window.sessionStorage.getItem(PERFIL_SESSION_KEY)
-    return bruto ? (JSON.parse(bruto) as User) : null
-  } catch {
-    return null
-  }
-}
-
 function mensagemErro(erro: unknown): string {
   return erro instanceof Error ? erro.message : 'Erro inesperado. Tente novamente.'
 }
@@ -88,8 +75,7 @@ const initialLive: LiveState = {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  // Valor inicial idêntico no servidor e no cliente para evitar hydration mismatch.
-  // O perfil salvo é lido depois da hidratação, em useEffect.
+  // A identidade vem da sessão do backend; nada é lido do navegador.
   const [currentUser, setCurrentUser] = React.useState<User | null>(null)
   const [carregandoPerfil, setCarregandoPerfil] = React.useState(true)
   const [usuarios, setUsuarios] = React.useState<User[]>([])
@@ -98,18 +84,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [avaliacoes, setAvaliacoes] = React.useState<Avaliacao[]>(avaliacoesIniciais)
   const [live, setLive] = React.useState<LiveState>(initialLive)
 
-  React.useEffect(() => {
-    const perfil = perfilArmazenado()
-    if (perfil) setCurrentUser(perfil)
-    setCarregandoPerfil(false)
+  const carregarPerfil = React.useCallback(async () => {
+    try {
+      setCurrentUser(await authService.me())
+    } catch {
+      setCurrentUser(null)
+    } finally {
+      setCarregandoPerfil(false)
+    }
   }, [])
+
+  React.useEffect(() => {
+    void carregarPerfil()
+  }, [carregarPerfil])
 
   React.useEffect(() => {
     let ativo = true
     setCarregandoUsuarios(true)
-    Promise.all([adminService.listarAlunos(), adminService.listarProfessores()])
-      .then(([alunos, professores]) => {
-        if (ativo) setUsuarios([...alunos, ...professores])
+    Promise.all([
+      adminService.listarAlunos(),
+      adminService.listarProfessores(),
+      adminService.listarAdministradores(),
+    ])
+      .then(([alunos, professores, administradores]) => {
+        if (ativo) setUsuarios([...alunos, ...professores, ...administradores])
       })
       .catch(() => {
         if (ativo) toast.error('Não foi possível carregar os usuários da API.')
@@ -141,29 +139,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [mostrarAtribuicoes, setMostrarAtribuicoes] = React.useState(false)
 
-  const loginAs = React.useCallback((user: User) => {
-    setCurrentUser(user)
-    setMostrarAtribuicoes(true)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(PERFIL_SESSION_KEY, JSON.stringify(user))
+  const login = React.useCallback(async (email: string, senha: string) => {
+    const resultado = await authService.login(email, senha)
+    if (resultado.usuario) {
+      setCurrentUser(resultado.usuario)
+      setMostrarAtribuicoes(true)
     }
+    return resultado
   }, [])
 
   const fecharAtribuicoes = React.useCallback(() => {
     setMostrarAtribuicoes(false)
   }, [])
 
-  const logout = React.useCallback(() => {
-    setCurrentUser(null)
-    setMostrarAtribuicoes(false)
-    setLive(initialLive)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(PERFIL_SESSION_KEY)
+  const logout = React.useCallback(async () => {
+    try {
+      await authService.logout()
+    } finally {
+      setCurrentUser(null)
+      setMostrarAtribuicoes(false)
+      setLive(initialLive)
     }
   }, [])
 
   const addUsuario = React.useCallback(async (u: Omit<User, 'id'>) => {
-    if (u.role !== 'aluno' && u.role !== 'professor') return
     const comum = { nome: u.nome, email: u.email, registro: u.registro }
     try {
       const criado = u.role === 'aluno'
@@ -172,7 +171,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             anoMatricula: u.anoMatricula ?? 2026,
             semestreEntrada: u.semestreEntrada ?? '1',
           })
-        : await adminService.cadastrarProfessor(comum)
+        : u.role === 'coordenador'
+          ? await adminService.cadastrarAdministrador(comum)
+          : await adminService.cadastrarProfessor(comum)
       setUsuarios((prev) => [...prev, criado])
     } catch (erro) {
       toast.error(mensagemErro(erro))
@@ -182,42 +183,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateUsuario = React.useCallback(async (id: string, patch: Partial<User>) => {
     const atual = usuarios.find((u) => u.id === id)
-    if (!atual || (atual.role !== 'aluno' && atual.role !== 'professor')) return
+    if (!atual) return
     const mesclado = { ...atual, ...patch }
     const comum = {
       nome: mesclado.nome,
       email: mesclado.email,
       registro: mesclado.registro,
-      status: mesclado.status,
     }
     try {
-      const atualizado = mesclado.role === 'aluno'
-        ? await adminService.editarAluno(id, {
-            ...comum,
-            anoMatricula: mesclado.anoMatricula ?? 2026,
-            semestreEntrada: mesclado.semestreEntrada ?? '1',
-          })
-        : await adminService.editarProfessor(id, comum)
+      let atualizado: User = mesclado
+      if (mesclado.role === 'aluno') {
+        atualizado = await adminService.editarAluno(id, {
+          ...comum,
+          anoMatricula: mesclado.anoMatricula ?? 2026,
+          semestreEntrada: mesclado.semestreEntrada ?? '1',
+        })
+      } else if (mesclado.role === 'professor') {
+        atualizado = await adminService.editarProfessor(id, comum)
+      }
       setUsuarios((prev) => prev.map((u) => (u.id === id ? atualizado : u)))
-    } catch (erro) {
-      toast.error(mensagemErro(erro))
-      throw erro
-    }
-  }, [usuarios])
-
-  const toggleUsuarioStatus = React.useCallback(async (id: string) => {
-    const atual = usuarios.find((u) => u.id === id)
-    if (!atual) return
-    await updateUsuario(id, { status: atual.status === 'ativo' ? 'inativo' : 'ativo' })
-  }, [usuarios, updateUsuario])
-
-  const removeUsuarios = React.useCallback(async (ids: string[]) => {
-    const alunos = ids.filter((id) => usuarios.find((u) => u.id === id)?.role === 'aluno')
-    const professores = ids.filter((id) => usuarios.find((u) => u.id === id)?.role === 'professor')
-    try {
-      if (alunos.length) await adminService.excluirAlunosLote(alunos)
-      if (professores.length) await adminService.excluirProfessoresLote(professores)
-      setUsuarios((prev) => prev.filter((u) => !ids.includes(u.id)))
     } catch (erro) {
       toast.error(mensagemErro(erro))
       throw erro
@@ -414,14 +398,13 @@ const selectLiveGroup = React.useCallback(
     seminarios,
     avaliacoes,
     live,
-    loginAs,
+    login,
+    carregarPerfil,
     logout,
     mostrarAtribuicoes,
     fecharAtribuicoes,
     addUsuario,
     updateUsuario,
-    toggleUsuarioStatus,
-    removeUsuarios,
     addSeminario,
     updateSeminario,
     removeSeminario,

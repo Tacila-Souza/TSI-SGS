@@ -22,10 +22,10 @@ if ((int) $stmt->fetchColumn() === 0) {
 }
 
 if ($professorId !== null) {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM professores WHERE id = ? AND status = 'ativo'");
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM professores WHERE id = ?');
     $stmt->execute([$professorId]);
     if ((int) $stmt->fetchColumn() === 0) {
-        throw new HttpErro('Professor informado não existe ou está inativo.', 400, [
+        throw new HttpErro('Professor informado não existe.', 400, [
             'professorId' => 'Professor inválido.',
         ]);
     }
@@ -41,10 +41,10 @@ if ((int) $stmt->fetchColumn() > 0) {
 
 if ($alunoIds !== []) {
     $marcadores = implode(',', array_fill(0, count($alunoIds), '?'));
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM alunos WHERE status = 'ativo' AND id IN ({$marcadores})");
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM alunos WHERE id IN ({$marcadores})");
     $stmt->execute($alunoIds);
     if ((int) $stmt->fetchColumn() !== count($alunoIds)) {
-        throw new HttpErro('Um ou mais alunos informados não existem ou estão inativos.', 400, [
+        throw new HttpErro('Um ou mais alunos informados não existem.', 400, [
             'alunoIds' => 'IDs inválidos.',
         ]);
     }

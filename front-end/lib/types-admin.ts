@@ -26,15 +26,15 @@ export interface AlunoPayload {
   registro: string
   anoMatricula: number
   semestreEntrada: '1' | '2'
-  status?: 'ativo' | 'inativo'
 }
 
 export interface ProfessorPayload {
   nome: string
   email: string
   registro: string
-  status?: 'ativo' | 'inativo'
 }
+
+export type AdministradorPayload = ProfessorPayload
 
 export interface CursoPayload {
   sigla: string

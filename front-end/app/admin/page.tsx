@@ -61,7 +61,7 @@ export default function AdminDashboard() {
 
   const alunos = usuarios.filter((u) => u.role === 'aluno')
   const professores = usuarios.filter((u) => u.role === 'professor')
-  const profAtivos = professores.filter((p) => p.status === 'ativo')
+  const administradores = usuarios.filter((u) => u.role === 'coordenador')
 
   return (
     <>
@@ -72,9 +72,9 @@ export default function AdminDashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Cursos" value={cursos.length} icon={BookOpen} accent="muted" hint="Cursos cadastrados" />
-        <StatCard label="Alunos ativos" value={alunos.filter((a) => a.status === 'ativo').length} icon={Users} hint={`${alunos.length} no total`} />
-        <StatCard label="Professores ativos" value={profAtivos.length} icon={GraduationCap} accent="success" hint={`${professores.length} cadastrados`} />
-        <StatCard label="Seminários" value={seminarios.length} icon={Presentation} accent="warning" />
+        <StatCard label="Alunos" value={alunos.length} icon={Users} hint="Cadastros de alunos" />
+        <StatCard label="Professores" value={professores.length} icon={GraduationCap} accent="success" hint="Cadastros de professores" />
+        <StatCard label="Administradores" value={administradores.length} icon={Users} hint="Cadastros da coordenação" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -146,6 +146,10 @@ export default function AdminDashboard() {
             <Button variant="outline" nativeButton={false} className="h-auto min-h-16 w-full justify-start gap-3 p-4" render={<Link href="/admin/professores" />}>
               <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><GraduationCap className="size-5" /></span>
               <span className="flex flex-col items-start"><span className="font-semibold">Gerenciar professores</span><span className="text-xs text-muted-foreground">Cadastros e vínculos</span></span>
+            </Button>
+            <Button variant="outline" nativeButton={false} className="h-auto min-h-16 w-full justify-start gap-3 p-4" render={<Link href="/admin/administradores" />}>
+              <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="size-5" /></span>
+              <span className="flex flex-col items-start"><span className="font-semibold">Gerenciar administradores</span><span className="text-xs text-muted-foreground">Cadastros da coordenação</span></span>
             </Button>
           </CardContent>
         </Card>

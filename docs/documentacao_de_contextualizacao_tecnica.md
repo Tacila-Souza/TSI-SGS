@@ -366,7 +366,6 @@ O isolamento por perfil vale para **rotas e autorização**, não para infraestr
 | Detalhar um registro | GET | `/api/professor/seminarios/detalhes.php?professor_id=1&id=1` |
 | Cadastrar | POST | `/api/admin/alunos/cadastrar.php` |
 | Atualizar | PUT | `/api/admin/alunos/editar.php?id=1` |
-| Excluir | DELETE | `/api/admin/alunos/excluir.php?id=1` |
 | Ação de domínio | POST | `/api/professor/grupos/sortear.php?professor_id=1&data_id=7` |
 | Preflight CORS | OPTIONS | Qualquer endpoint |
 
@@ -378,16 +377,19 @@ Endpoints administrativos não exigem identificador de usuário no MVP.
 
 | Método | Endpoint | Finalidade |
 | ------ | -------- | ---------- |
-| GET | `/api/admin/alunos/listar.php` | Lista e busca alunos (`?busca=`); por padrão apenas ativos (`?incluir_inativos=1` inclui inativos). |
+| POST | `/api/auth/login.php` | Login compartilhado (e-mail + senha); retorna o perfil ou indica primeiro acesso. |
+| GET | `/api/auth/me.php` | Perfil autenticado da sessão. |
+| POST | `/api/auth/logout.php` | Encerra a sessão. |
+| POST | `/api/auth/primeiro-acesso/validar.php`, `/salvar.php` | Valida dados institucionais e troca a senha inicial. |
+| POST | `/api/auth/recuperacao/validar.php`, `/redefinir.php` | Valida identidade e redefine a senha com token temporário. |
+| GET | `/api/admin/administradores/listar.php` | Lista e busca administradores. |
+| POST | `/api/admin/administradores/cadastrar.php` | Cadastra administrador (usuário + perfil em transação). |
+| GET | `/api/admin/alunos/listar.php` | Lista e busca alunos (`?busca=`). |
 | POST | `/api/admin/alunos/cadastrar.php` | Cadastra aluno. |
 | PUT | `/api/admin/alunos/editar.php?id={id}` | Atualiza aluno. |
-| DELETE | `/api/admin/alunos/excluir.php?id={id}` | Exclusão lógica do aluno (status inativo). |
-| POST | `/api/admin/alunos/excluir-lote.php` | Exclusão lógica em lote; corpo `{ "ids": number[] }`; atômica. |
-| GET | `/api/admin/professores/listar.php` | Lista e busca professores; por padrão apenas ativos (`?incluir_inativos=1` inclui inativos). |
+| GET | `/api/admin/professores/listar.php` | Lista e busca professores (`?busca=`). |
 | POST | `/api/admin/professores/cadastrar.php` | Cadastra professor. |
 | PUT | `/api/admin/professores/editar.php?id={id}` | Atualiza professor. |
-| DELETE | `/api/admin/professores/excluir.php?id={id}` | Exclusão lógica do professor (status inativo). |
-| POST | `/api/admin/professores/excluir-lote.php` | Exclusão lógica em lote; corpo `{ "ids": number[] }`; atômica. |
 | GET | `/api/admin/cursos/listar.php` | Lista cursos. |
 | POST | `/api/admin/cursos/cadastrar.php` | Cadastra curso. |
 | PUT | `/api/admin/cursos/editar.php?id={id}` | Atualiza curso. |
@@ -622,26 +624,20 @@ As operações abaixo exigem transação por alterarem várias tabelas/linhas ou
 
 Quando qualquer etapa falhar, a transação é desfeita e o erro é propagado para o tratamento global, que devolve o JSON de erro adequado.
 
-#### **6.3.15. Limitação consciente do MVP: identidade sem autenticação**
+#### **6.3.15. Autenticação centralizada por sessão**
 
-O MVP não possui login, sessão, token ou senha. O perfil ativo é identificado por:
+A identidade da requisição vem da sessão PHP (`$_SESSION['usuario_id']` e `tipo_usuario`), nunca da query string. `exigir_identidade()` mantém a assinatura e continua devolvendo o ID do perfil (`alunos.id` ou `professores.id`), necessário para as validações de propriedade e para as chaves estrangeiras das tabelas de seminários, grupos, presenças e avaliações.
 
-* **Admin:** pela própria pasta `/api/admin`, sem identificador.
-* **Professor:** parâmetro `?professor_id={id}` em todas as requisições.
-* **Aluno:** parâmetro `?aluno_id={id}` em todas as requisições.
+O login é único para os três perfis, com e-mail e senha. O tipo é lido de `usuarios.tipo_usuario` e mapeado para `coordenador` na API. Usuários com `primeiro_acesso = TRUE` não recebem sessão liberada e precisam concluir a troca de senha. O frontend envia `credentials: 'include'` e o CORS usa origem exata com `Access-Control-Allow-Credentials: true`.
 
-O backend valida que o identificador existe, está ativo e que o recurso pertence ao usuário informado. Ainda assim, um cliente malicioso pode enviar outro ID; portanto, essa é uma decisão de escopo do MVP, não uma recomendação de produção.
-
-Para simplificar os testes, `back-end/.env` define `PROFESSOR_PADRAO=1` e `ALUNO_PADRAO=1`, expostos como constantes pelo bootstrap. O frontend envia esses valores na query string; o parâmetro continua obrigatório e ausência retorna `400`.
-
-A evolução prevista é substituir o corpo de `exigir_identidade()` por uma verificação de sessão ou token, mantendo os mesmos endpoints e as mesmas validações de propriedade.
+A autorização temporária de recuperação e do primeiro acesso vive em `$_SESSION`, com validade de 15 minutos, uso único e limite de tentativas. Não há e-mail, SMS ou tabela específica de recuperação — essa é uma simplificação acadêmica documentada, não uma recuperação segura para produção.
 
 #### **6.3.16. Contrato JSON e integração com o frontend**
 
 O contrato detalhado está em `docs/contrato_api_frontend.md`. As regras obrigatórias são:
 
 * O JSON de entrada e saída usa **camelCase**, alinhado a `front-end/lib/types.ts`.
-* A query string usa **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`, `incluir_inativos`).
+* A query string usa **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`).
 * Os IDs no JSON da API são **numéricos**. O frontend usa IDs opacos com prefixo (`u-al-1`, `u-prof-1`, `t-1`, `s-1`, `g-1`); a camada `front-end/lib/services` faz o de-para.
 * Enums, pesos, datas e campos compostos são convertidos pelos serializadores de `src/contrato/`; o frontend não recebe nomes de colunas do banco.
 * A API nunca devolve linhas cruas do banco.
@@ -919,10 +915,10 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | Código | Decisão | Consequência |
 | ------ | ------- | ------------ |
 | DP-001 | Backend híbrido: endpoints em `back-end/public/api/{perfil}/{recurso}/{acao}.php`; CRUD simples com SQL PDO no endpoint; fluxos complexos em `src/dominio/`; consultas compartilhadas em `src/consultas/`; serialização de DTOs em `src/contrato/`. | Menos arquivos que o modelo em camadas, sem abrir mão de transações e regras complexas; document root restrito a `public/`. |
-| DP-002 | O MVP não terá autenticação real. O perfil é identificado por `?professor_id=` ou `?aluno_id=`; o admin não envia identificador. | O backend valida existência e propriedade, mas não impede falsificação. A evolução prevista é sessão ou token. |
+| DP-002 | Autenticação centralizada em `usuarios`, com sessão PHP; login único para os três perfis e perfil lido do banco. | Substitui a identidade por query string. Nenhum perfil é determinado pelo frontend. |
 | DP-003 | A nota individual final usa média ponderada normalizada. | A fórmula detalhada está na spec da Etapa 3; o ranking é calculado exclusivamente no PHP. |
 | DP-004 | O mock de notas dos alunos é completo e idempotente. | Gera notas para todos os critérios, apenas para alunos presentes e não integrantes do grupo; não sobrescreve avaliações existentes. |
-| DP-005 | A exclusão de alunos e professores é lógica, por meio de `status` ativo/inativo. | O histórico de notas e presenças é preservado; as listagens filtram ativos por padrão. |
+| DP-005 | Não há `status` em usuários ou perfis nesta etapa; ações de exclusão/inativação foram removidas do backend e da interface. | Preserva o histórico de notas, presenças e seminários; a exclusão será tratada na integração futura. |
 | DP-006 | A exclusão de cursos com disciplinas e de disciplinas com seminários é bloqueada. | O backend retorna `409 Conflict` com mensagem orientando a remoção das dependências primeiro. |
 | DP-007 | O SGBD oficial é MySQL 8.0.13 ou superior; o ambiente local usa MySQL 8.0.44. | O índice funcional de `avaliacoes_notas` é suportado; MariaDB/XAMPP não é o alvo. |
 | DP-008 | As respostas JSON seguem o envelope e os códigos HTTP da seção 6.3.10. | O frontend trata `sucesso`, `dados`, `mensagem` e `erros` de forma uniforme. |
@@ -932,13 +928,13 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-012 | `Criterio.descricao` foi removido do frontend e do contrato; `seminario_criterios` não possui coluna de descrição. | Critérios são nome, peso e tipo, exatamente como no schema. |
 | DP-013 | Período existe apenas no cadastro de aluno, via `ano_matricula` + `semestre_entrada`. `Turma.periodo` foi removido. | Nenhuma tabela de curso/disciplina precisa de coluna de período. |
 | DP-014 | Os scripts SQL são aplicados em ordem pelo cliente `mysql`; `DELIMITER $$` é diretiva do cliente, não do servidor. | O trigger é criado corretamente; `01_schema_ddl.sql` é destrutivo e usado só na inicialização. |
-| DP-015 | O coordenador continua sendo a identidade fixa `u-coord`, sem tabela no banco. | Não há cadastro/login de admin no MVP; o perfil é apenas uma chave de UI. |
+| DP-015 | Administradores passam a ter registro em `administradores`, ligado a `usuarios` com `tipo_usuario = 'administrador'`. | O perfil `coordenador` do frontend é o mapeamento de `administrador` na API; não há mais identidade fixa. |
 | DP-016 | O estado ao vivo é persistido no backend (`seminario_datas.status`, `iniciado_em`, `encerrado_em`); o React apenas apresenta o estado recebido. Substitui a decisão antiga de manter `LiveState` somente no cliente. | Reconexão e novo login recuperam a apresentação sem reiniciá-la; professor e alunos veem o mesmo estado. |
 | DP-017 | Integridade entre sessão e grupo de avaliação, e entre presença e matrícula na disciplina, é validada na aplicação. O banco cobre a exclusividade de grupo por data nos triggers de `INSERT` e `UPDATE`. | Evita regras ocultas em triggers para validações complexas; o endpoint retorna `400` com mensagem clara. |
 | DP-018 | Credenciais locais ficam em `back-end/.env`, não versionado. `back-end/.env.example` é versionado sem senha; `.gitignore` da raiz ignora `.env` e `.env.*`, exceto o example. | Nenhuma senha entra no repositório; novos devs copiam o example e preenchem localmente. |
-| DP-019 | `PROFESSOR_PADRAO=1` e `ALUNO_PADRAO=1` são constantes expostas pelo bootstrap. A query string continua obrigatória. | Testes são simplificados sem alterar o contrato nem enfraquecer a validação de identidade. |
+| DP-019 | Primeiro acesso é obrigatório: credencial inicial é hash da matrícula/registro; `primeiro_acesso` só é marcado como `FALSE` após a troca de senha. | Nenhuma área interna é liberada antes da troca; a credencial inicial nunca fica em texto puro. |
 | DP-020 | Comandos de aplicação do banco e de subida do servidor PHP ficam documentados em `docs/README.md` e `back-end/README.md`. | Qualquer dev reproduz o ambiente local com os mesmos comandos validados. |
-| DP-021 | Exclusão em lote de alunos/professores usa `POST ...excluir-lote.php` com `{ "ids": number[] }`, validação prévia de todos os IDs e transação única. | A UI de seleção múltipla tem suporte real no backend, sem exclusões parciais. |
+| DP-021 | Operações de exclusão/inativação de alunos e professores não existem nesta etapa (substituída por DP-005). | Histórico preservado; o tratamento de exclusão será decidido na integração futura. |
 | DP-022 | Implementação em fases: Fase 1 entregou infraestrutura e admin, com integração das telas administrativas via `lib/services`. | Reduz risco e permite validar cada camada antes de avançar. |
 | DP-023 | Fases seguintes: edição completa de seminário com diff por ID e proteção de histórico; filtro de resultados do aluno no backend; sincronização de grupos em lote. | Decisões registradas agora para manter contrato e documentação coerentes com a entrega prevista. |
 | DP-024 | Edição de seminário usa diffs por ID para datas e critérios. Itens omitidos só são excluídos se não houver grupos, presenças ou notas; caso contrário, retorna `409`. | Histórico de avaliações nunca é destruído por uma edição descuidada. |
@@ -961,4 +957,7 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-041 | `seminarios.status` é agregado das datas: `em_andamento` se alguma data está em andamento; `concluido` se todas as datas estão concluídas e todos os grupos avaliados. O recálculo ocorre somente na operação de nível de data. | Encerrar um grupo nunca finaliza a data nem o seminário; os três níveis são independentes e coerentes. |
 | DP-042 | A liberação da avaliação por pares é explícita por grupo (`liberado_em`), preenchida ao encerrar a apresentação do grupo ou ao salvar a nota do professor. O backend valida liberação e janela em `formulario.php` e `salvar.php`. | Sem votação antes da liberação, sem avaliação de grupos que ainda não chegaram à etapa e sem envios fora da janela. |
 | DP-043 | Atualização entre perfis usa polling de ~5 s em endpoints de estado, com pausa quando a aba não está ativa e trava contra requisições sobrepostas. | Funciona com `php -S` (single-threaded), sem exigir SSE/WebSocket; o DTO de estado permite migrar para SSE depois sem mudar a tela. |
+| DP-044 | E-mail existe apenas em `usuarios`; `alunos` e `professores` passam a ter `usuario_id` único com FK. | Evita duplicação de dados de autenticação e garante relacionamento um-para-um entre usuário e perfil. |
+| DP-045 | Recuperação e primeiro acesso usam autorização temporária em `$_SESSION` (15 min, uso único, limite de tentativas), sem tabela específica nem envio de mensagem. | Atende ao escopo acadêmico; o token não pode ser reutilizado e a troca direta sem validação é rejeitada. |
+| DP-046 | Os scripts definitivos de banco não foram alterados nesta etapa; a transição vive em `database/dev/`. | A modelagem consolidada de autenticação e apresentações será integrada depois, sem antecipar `01_schema_ddl.sql`/`03_seeds_dml.sql`. |
 

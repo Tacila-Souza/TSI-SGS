@@ -15,7 +15,7 @@ function validar_alunos_disciplina(PDO $pdo, array $alunoIds, int $disciplinaId)
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) FROM disciplina_aluno da
          INNER JOIN alunos a ON a.id = da.aluno_id
-         WHERE da.disciplina_id = ? AND a.status = 'ativo'
+         WHERE da.disciplina_id = ?
          AND a.id IN ({$marcadores})"
     );
 

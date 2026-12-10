@@ -15,20 +15,20 @@ export function mapUsuario(dto: {
   id: number
   nome: string
   email: string
-  role: 'aluno' | 'professor'
-  status: 'ativo' | 'inativo'
+  role: 'aluno' | 'professor' | 'coordenador'
   registro: string
   turmaIds: number[]
   anoMatricula?: number
   semestreEntrada?: string
 }): User {
-  const prefixo = dto.role === 'aluno' ? 'u-al-' : 'u-prof-'
+  const prefixo = dto.role === 'aluno'
+    ? 'u-al-'
+    : dto.role === 'coordenador' ? 'u-adm-' : 'u-prof-'
   return {
     id: `${prefixo}${dto.id}`,
     nome: dto.nome,
     email: dto.email,
     role: dto.role,
-    status: dto.status,
     registro: dto.registro,
     turmaIds: dto.turmaIds.map((id) => `t-${id}`),
     ...(dto.role === 'aluno'

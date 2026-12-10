@@ -50,8 +50,8 @@ Nomes antigos como `/backend/`, `/frontend/` e `/dados/` devem ser lidos como `/
 - **URL base de desenvolvimento:** `http://localhost:8000` (sem `/api`); os endpoints documentados já incluem o prefixo `/api/...`.
 - **Servidor local:** `php -S localhost:8000 -t back-end/public`.
 - **MySQL 8.0.13+**; o ambiente local usa MySQL 8.0.44. MariaDB/XAMPP não é o alvo.
-- **Sem autenticação real no MVP:** o professor envia `?professor_id={id}`, o aluno envia `?aluno_id={id}` e o admin não envia identificador. A limitação está registrada na seção 6.3.15 do documento técnico.
-- **Exclusão lógica** de alunos e professores por `status` (`ativo`/`inativo`).
+- **Autenticação centralizada:** login único por e-mail/senha em `usuarios`, sessão PHP e perfil lido do banco. Ver seção 6.3.15 e `docs/especs/autenticacao.md`.
+- **Sem `status` de usuário:** não há ativação/desativação nem exclusão de alunos/professores nesta etapa.
 - **Cálculo de notas no backend**, por média ponderada normalizada. O React não recalcula a nota oficial.
 - **Mock de notas dos alunos** completo, idempotente e dentro da mesma transação da avaliação do professor.
 - **Backend híbrido:** CRUD simples pode ter SQL PDO no próprio endpoint; fluxos complexos ficam em `src/dominio/`; consultas compartilhadas podem ir para `src/consultas/`; a conversão para DTO fica em `src/contrato/`.
@@ -215,12 +215,12 @@ Para agentes de IA, use também **`docs/AGENTS.md`**, que contém as instruçõe
 - Alunos e professores são excluídos logicamente, nunca com `DELETE` físico.
 - Um aluno não pode pertencer a dois grupos da mesma sessão; o banco protege `INSERT` e `UPDATE` em `grupo_alunos` com triggers.
 - Cursos com disciplinas e disciplinas com seminários não podem ser excluídos; o backend responde `409 Conflict`.
-- As listagens filtram registros ativos por padrão; `?incluir_inativos=1` inclui inativos.
+- A migração de autenticação para testes vive em `database/dev/`; os scripts oficiais serão consolidados em uma etapa futura.
 
 ### Contrato JSON
 
 - JSON de entrada e saída: **camelCase**, alinhado a `front-end/lib/types.ts`.
-- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`, `incluir_inativos`).
+- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`).
 - IDs na API: **numéricos** (exceto o `id` sintético de avaliação, `av-...`). IDs no frontend: strings opacas com prefixo (`u-al-1`, `u-prof-1`, `t-1`, `s-1`, `g-1`). A conversão é feita em `front-end/lib/services`.
 - A API nunca devolve linhas cruas do banco.
 - Envelopes de resposta seguem a seção 6.3.10: `{ "sucesso": true, "dados": ... }` ou `{ "sucesso": false, "mensagem": ..., "erros": ... }`.
@@ -253,8 +253,8 @@ Regras obrigatórias:
 - Endpoints em back-end/public/api/{perfil}/{recurso}/{acao}.php, um arquivo por operação.
 - JSON em camelCase e query string em snake_case.
 - A API devolve DTOs; nunca linhas cruas do banco.
-- Sem autenticação real: use ?professor_id= e ?aluno_id=; admin não envia ID.
-- Exclusão de alunos/professores é lógica (status ativo/inativo).
+- Login único: use e-mail e senha; o perfil vem de `usuarios.tipo_usuario`.
+- Não há exclusão/inativação de usuários nesta etapa.
 - Cálculo de notas e mock ficam no backend; o React não recalcula a nota oficial.
 - O schema oficial é database/01_schema_ddl.sql; não copie SQL das specs.
 - Novas chamadas HTTP do frontend ficam em lib/services.

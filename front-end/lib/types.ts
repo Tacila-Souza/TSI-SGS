@@ -3,14 +3,11 @@
 
 export type Role = 'coordenador' | 'professor' | 'aluno'
 
-export type UserStatus = 'ativo' | 'inativo'
-
 export interface User {
   id: string
   nome: string
   email: string
   role: Role
-  status: UserStatus
   /** Matrícula (aluno) ou SIAPE/registro (professor). */
   registro: string
   /** Turmas ou disciplinas às quais o usuário está vinculado. */
