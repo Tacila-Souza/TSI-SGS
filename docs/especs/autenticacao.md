@@ -16,9 +16,9 @@
 
 `administradores` segue a estrutura de `professores`: `id`, `usuario_id`, `nome_completo`, `registro`, `criado_em`, `atualizado_em`.
 
-Scripts de desenvolvimento (a aplicar na ordem, sem substituir os oficiais): `database/dev/05_auth_temporario.sql` → `database/dev/migrar_auth.php` → `database/dev/06_auth_consolidar.sql` → `database/dev/07_verificar_integridade.sql`.
+Para **banco novo**, a modelagem já está em `01_schema_ddl.sql` e `03_seeds_dml.sql`, na ordem `01 → 02 → 03 → 04`. Os seeds incluem os hashes das credenciais iniciais e `primeiro_acesso = TRUE`.
 
-Os scripts oficiais `01`/`03` continuarão sendo consolidados com esta modelagem em uma etapa futura de integração.
+`database/dev/` contém apenas o caminho de migração para um banco criado antes da autenticação centralizada: `05_auth_temporario.sql` → `migrar_auth.php` → `06_auth_consolidar.sql` → `07_verificar_integridade.sql`.
 
 ## 3. Endpoints
 

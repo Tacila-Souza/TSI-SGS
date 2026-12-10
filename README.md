@@ -215,7 +215,7 @@ Para agentes de IA, use também **`docs/AGENTS.md`**, que contém as instruçõe
 - Alunos e professores são excluídos logicamente, nunca com `DELETE` físico.
 - Um aluno não pode pertencer a dois grupos da mesma sessão; o banco protege `INSERT` e `UPDATE` em `grupo_alunos` com triggers.
 - Cursos com disciplinas e disciplinas com seminários não podem ser excluídos; o backend responde `409 Conflict`.
-- A migração de autenticação para testes vive em `database/dev/`; os scripts oficiais serão consolidados em uma etapa futura.
+- Os scripts oficiais já consolidam autenticação e apresentações; `database/dev/` serve apenas para migrar bancos antigos.
 
 ### Contrato JSON
 

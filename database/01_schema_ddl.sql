@@ -21,39 +21,63 @@ CREATE DATABASE gestao_seminarios
 USE gestao_seminarios;
 
 -- 1. USUÁRIOS E ESTRUTURA ACADÊMICA
--- Exclusão lógica: alunos e professores não são apagados fisicamente.
--- O endpoint de exclusão altera status para 'inativo' e preserva o histórico.
+-- Autenticação centralizada: e-mail, senha e tipo vivem em usuarios.
+-- Cada perfil possui um único registro relacionado por usuario_id.
+CREATE TABLE usuarios (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(150) NOT NULL,
+    senha_hash VARCHAR(255) NOT NULL,
+    tipo_usuario ENUM('administrador', 'professor', 'aluno') NOT NULL,
+    primeiro_acesso BOOLEAN NOT NULL DEFAULT TRUE,
+
+    CONSTRAINT uk_usuarios_email UNIQUE (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE administradores (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    nome_completo VARCHAR(150) NOT NULL,
+    registro VARCHAR(30) NOT NULL,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_administradores_usuario UNIQUE (usuario_id),
+    CONSTRAINT uk_administradores_registro UNIQUE (registro),
+    CONSTRAINT fk_administradores_usuario FOREIGN KEY (usuario_id)
+        REFERENCES usuarios (id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE alunos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
     nome_completo VARCHAR(150) NOT NULL,
-    email VARCHAR(150) NOT NULL,
     matricula VARCHAR(30) NOT NULL,
     ano_matricula INT UNSIGNED NOT NULL,
     semestre_entrada TINYINT UNSIGNED NOT NULL,
-    status ENUM('ativo', 'inativo') NOT NULL DEFAULT 'ativo',
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    CONSTRAINT uk_alunos_email UNIQUE (email),
+
+    CONSTRAINT uk_alunos_usuario UNIQUE (usuario_id),
     CONSTRAINT uk_alunos_matricula UNIQUE (matricula),
     CONSTRAINT chk_alunos_semestre CHECK (semestre_entrada IN (1, 2)),
-    INDEX idx_alunos_busca (nome_completo, ano_matricula),
-    INDEX idx_alunos_status (status)
+    CONSTRAINT fk_alunos_usuario FOREIGN KEY (usuario_id)
+        REFERENCES usuarios (id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    INDEX idx_alunos_busca (nome_completo, ano_matricula)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE professores (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
     nome_completo VARCHAR(150) NOT NULL,
-    email VARCHAR(150) NOT NULL,
     registro VARCHAR(30) NOT NULL,
-    status ENUM('ativo', 'inativo') NOT NULL DEFAULT 'ativo',
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    CONSTRAINT uk_professores_email UNIQUE (email),
+
+    CONSTRAINT uk_professores_usuario UNIQUE (usuario_id),
     CONSTRAINT uk_professores_registro UNIQUE (registro),
-    INDEX idx_professores_busca (nome_completo, registro),
-    INDEX idx_professores_status (status)
+    CONSTRAINT fk_professores_usuario FOREIGN KEY (usuario_id)
+        REFERENCES usuarios (id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    INDEX idx_professores_busca (nome_completo, registro)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE cursos (
