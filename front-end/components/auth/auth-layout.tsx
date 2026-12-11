@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { Presentation } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
 
@@ -14,12 +15,12 @@ export function AuthLayout({
     <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
       {/* Painel de marca */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
-        <div className="relative z-10 flex items-center gap-2.5">
+        <Link href="/" className="relative z-10 flex items-center gap-2.5">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary-foreground/15">
             <Presentation className="size-5" />
           </div>
           <span className="font-display text-lg font-semibold">The Seven</span>
-        </div>
+        </Link>
 
         <div className="relative z-10 flex flex-col gap-6">
           <h1 className="max-w-md font-display text-4xl font-semibold leading-tight text-balance">
@@ -47,12 +48,12 @@ export function AuthLayout({
             <ThemeToggle />
           </div>
           <div className="flex flex-col gap-2 lg:hidden">
-            <div className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
               <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Presentation className="size-5" />
               </div>
               <span className="font-display text-lg font-semibold">The Seven</span>
-            </div>
+            </Link>
           </div>
 
           {children}
