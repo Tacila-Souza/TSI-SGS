@@ -21,9 +21,9 @@ import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui
 interface Props { role: Extract<Role, 'aluno' | 'professor' | 'coordenador'> }
 
 const copy = {
-  aluno: { title: 'Alunos', description: 'Cadastre e gerencie os alunos vinculados às disciplinas da instituição.', singular: 'aluno', registroLabel: 'Matrícula', addLabel: 'Novo aluno' },
-  professor: { title: 'Professores', description: 'Cadastre e gerencie os professores e seus vínculos com as disciplinas.', singular: 'professor', registroLabel: 'Registro', addLabel: 'Novo professor' },
-  coordenador: { title: 'Administradores', description: 'Cadastre os administradores do sistema.', singular: 'administrador', registroLabel: 'Registro', addLabel: 'Novo administrador' },
+  aluno: { title: 'Alunos', description: 'Cadastre e gerencie os alunos vinculados às disciplinas da instituição.', singular: 'aluno', registroLabel: 'Matrícula', addLabel: 'Criar aluno' },
+  professor: { title: 'Professores', description: 'Cadastre e gerencie os professores e seus vínculos com as disciplinas.', singular: 'professor', registroLabel: 'Registro', addLabel: 'Criar professor' },
+  coordenador: { title: 'Administradores', description: 'Cadastre os administradores do sistema.', singular: 'administrador', registroLabel: 'Registro', addLabel: 'Criar administrador' },
 } as const
 
 type FormState = { nome: string; email: string; registro: string; anoMatricula: string; semestreEntrada: '1' | '2' }

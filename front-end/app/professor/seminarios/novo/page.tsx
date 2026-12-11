@@ -411,7 +411,7 @@ export default function NovoSeminarioPage() {
         title={
           editId
             ? 'Editar seminário'
-            : 'Novo seminário'
+            : 'Criar seminário'
         }
         description={
           editId

@@ -119,7 +119,7 @@ export default function SeminariosPage() {
       >
         <Button nativeButton={false} render={<Link href="/professor/seminarios/novo" />}>
           <Plus data-icon="inline-start" />
-          Novo seminário
+          Criar seminário
         </Button>
       </PageHeader>
 
