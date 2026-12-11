@@ -50,3 +50,7 @@
 
 **Manutenção:** qualquer alteração de endpoint, campo, enum ou regra deve ser refletida também em `docs/contrato_api_frontend.md` e na seção 6.3 do documento técnico.
 
+
+## Resumo do feedback dos alunos (C-26)
+
+O "resumo" é a consolidação dos comentários de avaliação dos colegas, reunidos por grupo, sem uso de IA. O aluno vê apenas os comentários do próprio grupo, sem identificação de quem comentou e sem notas individuais (AL-04). O professor vê todos. Implementação: `front-end/components/seminario/resultado-view.tsx` e `back-end/public/api/aluno/resultados/compilar.php`.
