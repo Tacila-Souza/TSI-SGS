@@ -12,7 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       richColors
-      closeButton={false}
+      closeButton={true}
       icons={{
         success: <CheckCircle2 className="size-6 text-white" />,
         info: <InfoIcon className="size-6 text-white" />,
@@ -31,7 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         duration: 5000,
         classNames: {
-          toast: "cn-toast relative min-w-[min(380px,calc(100vw-2rem))] overflow-hidden !border-2 !p-5 !text-base !font-semibold !text-white !shadow-2xl animate-in slide-in-from-right-full duration-300",
+          toast: "cn-toast relative min-w-[min(380px,calc(100vw-2rem))] !border-2 !p-5 !text-base !font-semibold !text-white !shadow-2xl animate-in slide-in-from-right-full duration-300",
           title: "!font-bold !text-white",
           description: "!text-white",
           success: "!border-2 !border-emerald-300 !bg-emerald-600 !text-white",

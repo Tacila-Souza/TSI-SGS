@@ -92,7 +92,7 @@ export default function ProfessorDashboard() {
       >
         <Button nativeButton={false} render={<Link href="/professor/seminarios/novo" />}>
           <Plus data-icon="inline-start" />
-          Novo seminário
+          Criar seminário
         </Button>
       </PageHeader>
 
@@ -136,7 +136,7 @@ export default function ProfessorDashboard() {
               <EmptyContent>
                 <Button nativeButton={false} render={<Link href="/professor/seminarios/novo" />}>
                   <Plus data-icon="inline-start" />
-                  Novo seminário
+                  Criar seminário
                 </Button>
               </EmptyContent>
             </Empty>
@@ -209,7 +209,7 @@ export default function ProfessorDashboard() {
             <EmptyContent>
               <Button nativeButton={false} render={<Link href="/professor/seminarios/novo" />}>
                 <Plus data-icon="inline-start" />
-                Novo seminário
+                Criar seminário
               </Button>
             </EmptyContent>
           </Empty>

@@ -34,6 +34,14 @@ function LoginForm() {
 
   async function entrar(event: React.FormEvent) {
     event.preventDefault()
+    if (!email.trim() || !senha) {
+      toast.error('Preencha o e-mail e a senha.')
+      return
+    }
+    if (!email.includes('@')) {
+      toast.error('Informe um e-mail válido.')
+      return
+    }
     setEnviando(true)
     try {
       const resultado = await login(email, senha)

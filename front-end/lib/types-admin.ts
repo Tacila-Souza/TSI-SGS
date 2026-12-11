@@ -62,9 +62,10 @@ export interface ResultadoDTO {
     integrantes: Array<{
       alunoId: number
       nome: string
-      notaProfessor: number
-      notaAlunos: number
-      notaFinal: number
+      // Ausentes no perfil aluno (AL-04).
+      notaProfessor?: number
+      notaAlunos?: number
+      notaFinal?: number
     }>
     notasProfessorPorCriterio?: Array<{ criterioId: number; nota: number | null }>
     notasParesPorCriterio?: Array<{ criterioId: number; nota: number | null }>

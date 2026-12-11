@@ -200,6 +200,13 @@ foreach ($resultado['ranking'] as &$grupo) {
     if (!in_array($grupoId, $gruposDoAluno, true)) {
         $grupo['integrantes'] = [];
     }
+
+    // AL-04: notas individuais são visíveis apenas para o professor.
+    // O aluno recebe somente a identificação dos integrantes.
+    $grupo['integrantes'] = array_map(
+        static fn (array $item): array => ['alunoId' => $item['alunoId'], 'nome' => $item['nome']],
+        $grupo['integrantes']
+    );
 }
 unset($grupo);
 
@@ -208,6 +215,14 @@ $resultado['feedbacks'] = array_values(array_filter(
     static fn (array $feedback): bool => $feedback['tipo'] !== 'par'
         || in_array((int) $feedback['grupoId'], $gruposDoAluno, true)
 ));
+
+// C-26: o aluno recebe os comentários dos colegas sem identificação de autoria.
+$resultado['feedbacks'] = array_map(
+    static fn (array $feedback): array => $feedback['tipo'] === 'par'
+        ? [...$feedback, 'avaliadorId' => 0, 'avaliadorNome' => null]
+        : $feedback,
+    $resultado['feedbacks']
+);
 
 $temAvaliacoesDePares = false;
 foreach ($notas as $notasDoGrupo) {

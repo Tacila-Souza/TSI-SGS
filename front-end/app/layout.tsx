@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${sora.variable} bg-background`}>
+    <html suppressHydrationWarning lang="pt-BR" className={`${inter.variable} ${sora.variable} bg-background`}>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <ThemeProvider>
           <AppProvider>{children}</AppProvider>

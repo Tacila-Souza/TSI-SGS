@@ -3,6 +3,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { ROLE_HOME } from '@/lib/roles'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   BookOpen,
@@ -248,6 +249,7 @@ export function AppShell({
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
+          <Link href={ROLE_HOME[role]}>
           <div className="flex items-center gap-2.5 px-2 py-1.5">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Presentation className="size-5" />
@@ -263,6 +265,7 @@ export function AppShell({
               </span>
             </div>
           </div>
+          </Link>
         </SidebarHeader>
 
         <SidebarContent>

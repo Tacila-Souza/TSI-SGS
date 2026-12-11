@@ -60,7 +60,13 @@ function Feedbacks({
             <Badge variant="outline">Resumo do feedback de todos os alunos</Badge>
           </div>
           {dosAlunos.length > 0
-            ? dosAlunos.map((feedback, index) => cartao(feedback, `par-${index}`))
+            ? dosAlunos.every((feedback) => feedback.avaliadorId === 0)
+              ? (
+                <ul className="flex list-disc flex-col gap-2 rounded-lg bg-muted/60 p-3 pl-7 text-sm leading-relaxed text-foreground">
+                  {dosAlunos.map((feedback, index) => <li key={`par-${index}`}>{feedback.texto}</li>)}
+                </ul>
+              )
+              : dosAlunos.map((feedback, index) => cartao(feedback, `par-${index}`))
             : <p className="text-sm text-muted-foreground">{grupo.integrantes.length === 0 ? 'Feedbacks de pares disponíveis apenas para o seu grupo.' : 'Nenhum feedback registrado.'}</p>}
         </div>
       </div>
@@ -179,11 +185,11 @@ export function ResultadoView({
               )}
               {grupo.integrantes.length > 0 && (
                 <div className="flex flex-col gap-1 border-t pt-3">
-                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Users className="size-3" />Nota final individual por integrante</span>
+                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Users className="size-3" />{grupo.integrantes.some((item) => item.notaFinal != null) ? 'Nota final individual por integrante' : 'Integrantes'}</span>
                   {grupo.integrantes.map((integrante) => (
                     <div key={integrante.alunoId} className="flex items-center justify-between text-sm">
                       <span>{integrante.nome}</span>
-                      <span className="font-medium">{fmt(integrante.notaFinal)}</span>
+                      {integrante.notaFinal != null && <span className="font-medium">{fmt(integrante.notaFinal)}</span>}
                     </div>
                   ))}
                 </div>

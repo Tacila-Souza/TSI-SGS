@@ -142,3 +142,7 @@ Na página `/professor/seminarios/[id]`, o botão **Salvar chamada** chama `salv
 **Localização atual:** não existe `services/api`, `services/`, `app/api/` ou cliente HTTP configurado identificado neste repositório. As páginas acessam os dados através de `useApp()`; as operações como `salvarChamada`, `setPresenca`, `addSeminario` e `addAvaliacao` atualizam o estado React local em `lib/app-context.tsx`.
 
 Consequentemente, não há endpoint, base URL, método HTTP, payload ou resposta de backend PHP a mapear neste momento. O login é exclusivamente uma conveniência de demonstração para alternar entre os três perfis fixos; não protege rotas em produção e não valida credenciais. Quando a integração PHP for adicionada, recomenda-se concentrar o cliente e funções de domínio numa pasta explícita como `lib/services/` (ou `services/api/`), e fazer o contexto consumir esses serviços em vez de atualizar somente o estado local. Essa recomendação é futura, não descreve código já existente.
+
+## Largura máxima do conteúdo
+
+As páginas autenticadas dos três perfis usam uma largura máxima única, `max-w-7xl` (1280px), centralizada pelo `components/app-shell.tsx`. As páginas não definem uma largura própria.

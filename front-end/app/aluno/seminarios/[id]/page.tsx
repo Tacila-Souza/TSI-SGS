@@ -2,17 +2,18 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Radio, Users } from 'lucide-react'
+import { ArrowLeft, Radio } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { alunoService } from '@/lib/services'
 import type { ResultadoDTO } from '@/lib/types-admin'
 import type { Seminario } from '@/lib/types'
 import { obterSessoesSeminario } from '@/lib/types'
+import { formatarDataCurta } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { ResultadoView } from '@/components/seminario/resultado-view'
 
 export default function AlunoSeminarioDetalhePage() {
@@ -62,17 +63,28 @@ export default function AlunoSeminarioDetalhePage() {
       <Button variant="outline" nativeButton={false} render={<Link href="/aluno/seminarios" />}><ArrowLeft data-icon="inline-start" />Voltar</Button>
       {sessaoAoVivo && <Button nativeButton={false} render={<Link href={`/aluno/seminarios/${seminario.id}/ao-vivo?data=${encodeURIComponent(sessaoAoVivo.data)}`} />}><Radio data-icon="inline-start" />Acompanhar ao vivo</Button>}
     </PageHeader>
+    <Card>
+      <CardHeader><CardTitle>Datas das apresentações</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        {sessoes.map((item) => (
+          <div key={item.data} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+            <span>{formatarDataCurta(item.data)} às {item.horario ?? seminario.horario}</span>
+            <StatusBadge status={item.status ?? 'agendado'} />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
     {sessao?.status === 'finalizado' ? (
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Histórico e resultados</h2>
-        <p className="text-sm text-muted-foreground">Ranking da sessão de {sessao.data}.</p>
+        <p className="text-sm text-muted-foreground">Ranking da sessão de {formatarDataCurta(sessao.data)}.</p>
         {resultado ? <ResultadoView resultado={resultado} pesoProfessor={seminario.pesoProfessor} /> : <p className="text-sm text-muted-foreground">Resultados indisponíveis.</p>}
       </section>
     ) : (
       <Card>
         <CardHeader><CardTitle>Grupos</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
-          {grupos.map((grupo) => <div key={grupo.id} className="rounded-lg border p-4"><div className="flex items-center justify-between"><span className="font-medium">{grupo.nome}</span><Badge variant="secondary"><Users data-icon="inline-start" className="mr-1 size-3" />{grupo.integrantesIds.length} alunos</Badge></div><p className="mt-2 text-sm text-muted-foreground">{grupo.tema}</p></div>)}
+          {grupos.map((grupo) => <div key={grupo.id} className="rounded-lg border p-4"><span className="font-medium">{grupo.nome}</span><p className="mt-2 text-sm text-muted-foreground">{grupo.tema}</p></div>)}
           {grupos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum grupo definido.</p>}
         </CardContent>
       </Card>

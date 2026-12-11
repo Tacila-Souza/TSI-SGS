@@ -40,6 +40,14 @@ export function TrocaSenhaForm({
 
   async function validarIdentidade(event: React.FormEvent) {
     event.preventDefault()
+    if (!email.trim() || !identificador.trim()) {
+      toast.error('Preencha todos os campos obrigatórios.')
+      return
+    }
+    if (!email.includes('@')) {
+      toast.error('Informe um e-mail válido.')
+      return
+    }
     setEnviando(true)
     try {
       setToken(await validar(email, identificador))
@@ -53,6 +61,14 @@ export function TrocaSenhaForm({
 
   async function salvarSenha(event: React.FormEvent) {
     event.preventDefault()
+    if (!novaSenha || !confirmacao) {
+      toast.error('Preencha todos os campos obrigatórios.')
+      return
+    }
+    if (novaSenha !== confirmacao) {
+      toast.error('As senhas não coincidem.')
+      return
+    }
     setEnviando(true)
     try {
       await salvar(token, novaSenha, confirmacao)
@@ -86,7 +102,7 @@ export function TrocaSenhaForm({
       </div>
 
       {etapa === 1 ? (
-        <form className="flex flex-col gap-4" onSubmit={validarIdentidade}>
+        <form noValidate className="flex flex-col gap-4" onSubmit={validarIdentidade}>
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
@@ -114,7 +130,7 @@ export function TrocaSenhaForm({
           </Button>
         </form>
       ) : (
-        <form className="flex flex-col gap-4" onSubmit={salvarSenha}>
+        <form noValidate className="flex flex-col gap-4" onSubmit={salvarSenha}>
           <PasswordField
             id="nova-senha"
             label="Nova senha"
