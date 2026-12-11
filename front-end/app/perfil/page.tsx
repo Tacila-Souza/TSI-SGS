@@ -98,7 +98,7 @@ export default function PerfilPage() {
 
   return (
     <AppShell role={role}>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex flex-col gap-2">
           <p className="text-sm font-medium text-primary">Conta e identidade acadêmica</p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Meu perfil</h1>
