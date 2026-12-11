@@ -47,5 +47,11 @@ function exigir_identidade(string $perfil): ?int
     if ($perfilRegistro === null) {
         responder_erro('Conta sem perfil correspondente.', 403);
     }
-    return (int) $perfilRegistro['id'];
+
+    // A identidade autenticada prevalece sobre qualquer ID enviado na URL.
+    // Mantém compatíveis os endpoints que ainda leem ?professor_id=/?aluno_id=.
+    $idPerfil = (int) $perfilRegistro['id'];
+    $_GET[$perfil === 'professor' ? 'professor_id' : 'aluno_id'] = (string) $idPerfil;
+
+    return $idPerfil;
 }

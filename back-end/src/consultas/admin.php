@@ -15,6 +15,42 @@ function turma_ids_professor(PDO $pdo, int $professorId): array
     return array_column($stmt->fetchAll(), 'id');
 }
 
+function turmas_por_alunos(PDO $pdo, array $ids): array
+{
+    if ($ids === []) {
+        return [];
+    }
+    $marcadores = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT aluno_id, disciplina_id FROM disciplina_aluno
+         WHERE aluno_id IN ({$marcadores}) ORDER BY disciplina_id"
+    );
+    $stmt->execute($ids);
+    $mapa = [];
+    foreach ($stmt->fetchAll() as $linha) {
+        $mapa[(int) $linha['aluno_id']][] = (int) $linha['disciplina_id'];
+    }
+    return $mapa;
+}
+
+function turmas_por_professores(PDO $pdo, array $ids): array
+{
+    if ($ids === []) {
+        return [];
+    }
+    $marcadores = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT professor_id, id FROM disciplinas
+         WHERE professor_id IN ({$marcadores}) ORDER BY id"
+    );
+    $stmt->execute($ids);
+    $mapa = [];
+    foreach ($stmt->fetchAll() as $linha) {
+        $mapa[(int) $linha['professor_id']][] = (int) $linha['id'];
+    }
+    return $mapa;
+}
+
 function listar_alunos(PDO $pdo, string $busca): array
 {
     $sql = 'SELECT a.id, a.nome_completo, u.email, a.matricula, a.ano_matricula, a.semestre_entrada
@@ -32,8 +68,10 @@ function listar_alunos(PDO $pdo, string $busca): array
     $stmt->execute($params);
 
     $linhas = $stmt->fetchAll();
+    $ids = array_map(static fn (array $l): int => (int) $l['id'], $linhas);
+    $mapa = turmas_por_alunos($pdo, $ids);
     foreach ($linhas as &$linha) {
-        $linha['turma_ids'] = turma_ids_aluno($pdo, (int) $linha['id']);
+        $linha['turma_ids'] = $mapa[(int) $linha['id']] ?? [];
     }
     return $linhas;
 }
@@ -55,8 +93,10 @@ function listar_professores(PDO $pdo, string $busca): array
     $stmt->execute($params);
 
     $linhas = $stmt->fetchAll();
+    $ids = array_map(static fn (array $l): int => (int) $l['id'], $linhas);
+    $mapa = turmas_por_professores($pdo, $ids);
     foreach ($linhas as &$linha) {
-        $linha['turma_ids'] = turma_ids_professor($pdo, (int) $linha['id']);
+        $linha['turma_ids'] = $mapa[(int) $linha['id']] ?? [];
     }
     return $linhas;
 }

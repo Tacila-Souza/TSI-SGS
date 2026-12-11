@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { Separator } from '@/components/ui/separator'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/)
@@ -487,6 +488,10 @@ export function AppShell({
               </Button>
             )}
 
+            <div className="ml-auto flex items-center gap-1">
+              <ThemeToggle />
+            </div>
+
             {/* MENU SUPERIOR DIREITO */}
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -576,6 +581,9 @@ export function AppShell({
                   {ATRIBUICOES_POR_NIVEL[role].atribuicoes.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Estas informações ficam disponíveis em <strong>Perfil → Atribuições do nível</strong> sempre que quiser revê-las.
+              </p>
               <p className="text-xs text-muted-foreground">
                 Em caso de problemas no sistema, contate o suporte: <a className="font-medium text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
               </p>

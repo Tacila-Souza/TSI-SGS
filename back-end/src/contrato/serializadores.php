@@ -56,7 +56,7 @@ function serializar_usuario_autenticado(PDO $pdo, array $usuario): array
         'registro' => (string) $perfil['identificador'],
     ];
 
-    return match ($tipo) {
+    $dto = match ($tipo) {
         'aluno' => (function () use ($pdo, $linha, $perfil): array {
             $linha['matricula'] = (string) $linha['registro'];
             $linha['ano_matricula'] = 0;
@@ -80,6 +80,9 @@ function serializar_usuario_autenticado(PDO $pdo, array $usuario): array
         'administrador' => serializar_administrador($linha),
         default => responder_erro('Tipo de usuário desconhecido.', 500),
     };
+
+    $dto['boasVindas'] = !(bool) ($usuario['boas_vindas_vista'] ?? false);
+    return $dto;
 }
 
 function serializar_curso(array $r): array

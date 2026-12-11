@@ -20,6 +20,7 @@ export function mapUsuario(dto: {
   turmaIds: number[]
   anoMatricula?: number
   semestreEntrada?: string
+  boasVindas?: boolean
 }): User {
   const prefixo = dto.role === 'aluno'
     ? 'u-al-'
@@ -29,6 +30,7 @@ export function mapUsuario(dto: {
     nome: dto.nome,
     email: dto.email,
     role: dto.role,
+    boasVindas: dto.boasVindas,
     registro: dto.registro,
     turmaIds: dto.turmaIds.map((id) => `t-${id}`),
     ...(dto.role === 'aluno'

@@ -16,6 +16,7 @@ interface Props {
   validar: (email: string, identificador: string) => Promise<string>
   salvar: (token: string, novaSenha: string, confirmacao: string) => Promise<void>
   voltarHref: string
+  tokenInicial?: string | null
 }
 
 /** Etapas compartilhadas entre primeiro acesso e recuperação de senha. */
@@ -26,11 +27,12 @@ export function TrocaSenhaForm({
   validar,
   salvar,
   voltarHref,
+  tokenInicial = null,
 }: Props) {
-  const [etapa, setEtapa] = React.useState<1 | 2>(1)
+  const [etapa, setEtapa] = React.useState<1 | 2>(tokenInicial ? 2 : 1)
   const [email, setEmail] = React.useState('')
   const [identificador, setIdentificador] = React.useState('')
-  const [token, setToken] = React.useState('')
+  const [token, setToken] = React.useState(tokenInicial ?? '')
   const [novaSenha, setNovaSenha] = React.useState('')
   const [confirmacao, setConfirmacao] = React.useState('')
   const [concluido, setConcluido] = React.useState(false)

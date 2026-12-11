@@ -7,7 +7,10 @@
 - Cada perfil tem seu próprio registro: `alunos`, `professores`, `administradores`, com `usuario_id` único e FK para `usuarios.id`. E-mail existe apenas em `usuarios`.
 - Não há cadastro público. O administrador cadastra os três perfis em duas inserções transacionais.
 - Credencial inicial: matrícula (aluno) ou registro institucional (professor/administrador), sempre com `password_hash()`.
-- Login único por e-mail e senha; o perfil vem de `usuarios.tipo_usuario`, nunca do frontend.
+- Login único por e-mail e senha; o perfil vem de `usuarios.tipo_usuario`, nunca do frontend. O parâmetro `?perfil=` da tela inicial é apenas visual.
+- No primeiro acesso, o login já devolve um token que autoriza diretamente a troca de senha; não é preciso repetir e-mail e identificador.
+- A autorização temporária vale 1 hora e, se expirar, a mensagem orienta a voltar ao login e reiniciar o fluxo.
+- O aviso de bem-vindo aparece apenas uma vez por conta; a informação permanece em Perfil.
 - Primeiro acesso exige validação por e-mail + identificador institucional e força a troca da senha antes de liberar funções internas.
 - Recuperação usa os mesmos dados institucionais, sem e-mail/SMS, com autorização temporária em sessão (15 min, uso único) e limite de tentativas.
 - Não há ativação/desativação de contas nesta etapa; ações de exclusão foram removidas do backend e da interface.
@@ -24,7 +27,9 @@ Para **banco novo**, a modelagem já está em `01_schema_ddl.sql` e `03_seeds_dm
 
 | Método | Endpoint | Finalidade |
 |---|---|---|
-| POST | `/api/auth/login.php` | Login compartilhado; retorna usuário ou indica primeiro acesso |
+| POST | `/api/auth/login.php` | Login compartilhado; retorna usuário ou indica primeiro acesso com token |
+| POST | `/api/auth/boas-vindas/visto.php` | Marca o aviso de bem-vindo como já exibido |
+| GET | `/api/auth/usuarios.php` | Lista básica de usuários para qualquer perfil autenticado |
 | GET | `/api/auth/me.php` | Perfil autenticado da sessão |
 | POST | `/api/auth/logout.php` | Encerra a sessão |
 | POST | `/api/auth/primeiro-acesso/validar.php` | Valida e-mail + identificador; devolve token |

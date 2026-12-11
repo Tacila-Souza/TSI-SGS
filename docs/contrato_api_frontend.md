@@ -185,6 +185,7 @@ Usado em listagens administrativas, seleção de perfil e dados do usuário loga
 | `email` | string | sim | `usuarios.email` (JOIN por `usuario_id`) |
 | `role` | `"aluno"` \| `"professor"` \| `"coordenador"` | sim | `usuarios.tipo_usuario` (`administrador` → `coordenador`) |
 | `registro` | string | sim | `matricula` (aluno) ou `registro` (professor/admin) |
+| `boasVindas` | boolean | não | `usuarios.boas_vindas_vista` invertido; controla o aviso de bem-vindo |
 | `turmaIds` | number[] | sim | disciplinas do aluno/professor |
 | `anoMatricula` | number | não | somente aluno |
 | `semestreEntrada` | `"1"` \| `"2"` | não | somente aluno |
@@ -807,7 +808,7 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | Endpoint | Método | DTO de resposta | Consumidor no frontend |
 | --- | --- | --- | --- |
 | `/api/admin/{alunos,professores,administradores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
-| `/api/auth/login.php`, `me.php`, `logout.php` | POST/GET | `UsuarioDTO` ou `{ primeiroAcesso, email }` | `auth.ts` → login, hidratação e logout |
+| `/api/auth/login.php`, `me.php`, `logout.php`, `usuarios.php`, `boas-vindas/visto.php` | POST/GET | `UsuarioDTO`, `UsuarioDTO[]` ou `{ primeiroAcesso, email, token }` | `auth.ts` → login, hidratação, logout e lista de usuários |
 | `/api/auth/primeiro-acesso/{validar,salvar}.php`, `/api/auth/recuperacao/{validar,redefinir}.php` | POST | `{ token }` / `{ primeiroAcessoConcluido }` / `{ senhaRedefinida }` | `auth.ts` → primeiro acesso e recuperação |
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |

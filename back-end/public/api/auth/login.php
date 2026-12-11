@@ -16,8 +16,14 @@ registrar_tentativa('login');
 $usuario = verificar_credenciais($pdo, $email, $senha);
 
 if ((bool) $usuario['primeiro_acesso']) {
+    regenerar_sessao();
+    $token = criar_autorizacao_temporaria('primeiro', (int) $usuario['id']);
     responder_sucesso(
-        ['primeiroAcesso' => true, 'email' => (string) $usuario['email']],
+        [
+            'primeiroAcesso' => true,
+            'email' => (string) $usuario['email'],
+            'token' => $token,
+        ],
         200,
         'É necessário cadastrar uma nova senha no primeiro acesso.'
     );

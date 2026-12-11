@@ -15,6 +15,8 @@ export interface User {
   /** Metadados acadêmicos usados no cadastro de alunos. */
   anoMatricula?: number
   semestreEntrada?: '1' | '2'
+  /** Indica se o aviso de boas-vindas ainda deve ser exibido. */
+  boasVindas?: boolean
 }
 
 export interface Turma {

@@ -62,7 +62,7 @@ function criar_autorizacao_temporaria(string $tipo, int $usuarioId): string
         'tipo' => $tipo,
         'usuario_id' => $usuarioId,
         'token' => $token,
-        'expira' => time() + 900,
+        'expira' => time() + 3600,
     ];
     return $token;
 }
@@ -71,7 +71,10 @@ function consumir_autorizacao_temporaria(string $tipo, string $token): int
 {
     $temp = autorizacao_temporaria($tipo);
     if ($temp === null || !hash_equals((string) $temp['token'], $token)) {
-        responder_erro('Autorização inválida ou expirada. Refaça a validação de identidade.', 403);
+        responder_erro(
+            'Esta autorização expirou ou já foi usada. Volte à tela inicial de login e inicie novamente o processo.',
+            403
+        );
     }
     unset($_SESSION['autorizacao_temporaria']);
     return (int) $temp['usuario_id'];

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     senha_hash VARCHAR(255) NOT NULL,
     tipo_usuario ENUM('administrador', 'professor', 'aluno') NOT NULL,
     primeiro_acesso BOOLEAN NOT NULL DEFAULT TRUE,
+    boas_vindas_vista BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT uk_usuarios_email UNIQUE (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import type { Role } from '@/lib/types'
 import { roleTitles } from '@/lib/roles'
-import { authPaths } from '@/lib/auth'
+import { authPaths, comPerfil } from '@/lib/auth'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { Button } from '@/components/ui/button'
 
@@ -56,7 +56,7 @@ export default function AccessPage() {
               variant="outline"
               className="h-auto justify-between gap-4 p-4 text-left"
               nativeButton={false}
-              render={<Link href={authPaths.login} />}
+              render={<Link href={comPerfil(authPaths.login, role)} />}
               aria-label={`Entrar como ${roleTitles[role]}`}
             >
               <span className="flex min-w-0 items-center gap-3">

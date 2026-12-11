@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { Presentation } from 'lucide-react'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 /** Casca compartilhada das telas de acesso (login, criação, recuperação). */
 export function AuthLayout({
@@ -32,7 +33,7 @@ export function AuthLayout({
         </div>
 
         <p className="relative z-10 text-xs text-primary-foreground/60">
-          Ambiente de testes · três perfis fixos
+          Ambiente de testes · três perfis com autenticação centralizada
         </p>
 
         <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-primary-foreground/5" />
@@ -42,6 +43,9 @@ export function AuthLayout({
       {/* Painel de acesso */}
       <div className="flex items-center justify-center bg-background p-6 sm:p-10">
         <div className="flex w-full max-w-md flex-col gap-8">
+          <div className="flex justify-end">
+            <ThemeToggle />
+          </div>
           <div className="flex flex-col gap-2 lg:hidden">
             <div className="flex items-center gap-2.5">
               <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">

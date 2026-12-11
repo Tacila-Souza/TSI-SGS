@@ -221,9 +221,9 @@ function listar_presencas_sessao(PDO $pdo, int $dataId, int $professorId): array
          INNER JOIN seminario_datas sd ON sd.id = ?
          INNER JOIN seminarios s ON s.id = sd.seminario_id
          LEFT JOIN presencas p ON p.aluno_id = a.id AND p.seminario_data_id = sd.id
-         WHERE da.disciplina_id = s.disciplina_id AND a.status = ?
+         WHERE da.disciplina_id = s.disciplina_id
          ORDER BY a.nome_completo'
     );
-    $stmt->execute([$dataId, 'ativo']);
+    $stmt->execute([$dataId]);
     return $stmt->fetchAll();
 }

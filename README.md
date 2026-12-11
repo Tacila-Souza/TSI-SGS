@@ -57,8 +57,8 @@ Nomes antigos como `/backend/`, `/frontend/` e `/dados/` devem ser lidos como `/
 - **Backend híbrido:** CRUD simples pode ter SQL PDO no próprio endpoint; fluxos complexos ficam em `src/dominio/`; consultas compartilhadas podem ir para `src/consultas/`; a conversão para DTO fica em `src/contrato/`.
 - **Contrato JSON:** a API devolve DTOs em camelCase, com IDs numéricos; o frontend converte os IDs para strings prefixadas em `lib/services`. O contrato completo está em `docs/contrato_api_frontend.md`.
 - **Ambiente PHP:** credenciais ficam em `back-end/.env` (não versionado). O modelo versionado é `back-end/.env.example`; o `.gitignore` da raiz ignora `.env` e `.env.*`, exceto o example.
-- **Ambiente frontend:** `front-end/.env.example` documenta `NEXT_PUBLIC_API_BASE_URL` e `NEXT_PUBLIC_PROFESSOR_ID`. O arquivo local `front-end/.env.local` (não versionado) define o professor ativo usado nos testes da área de professor — hoje `3`, porque os professores 1 e 2 foram inativados durante os testes admin.
-- **Identidade padrão do MVP:** `PROFESSOR_PADRAO=1` e `ALUNO_PADRAO=1` ficam no `.env` e são expostas como constantes no bootstrap. O frontend usa esses valores, mas a query string `?professor_id=` / `?aluno_id=` continua obrigatória conforme o contrato.
+- **Ambiente frontend:** `front-end/.env.example` documenta `NEXT_PUBLIC_API_BASE_URL`. A identidade do usuário vem da sessão; `NEXT_PUBLIC_PROFESSOR_ID`/`NEXT_PUBLIC_ALUNO_ID` são apenas auxiliares legados de desenvolvimento.
+- **Seeds de autenticação:** 14 contas (9 alunos, 3 professores, 2 administradores). Credenciais iniciais: matrícula para alunos e registro para professores/administradores; todas exigem primeiro acesso. Exemplo: `admin@instituicao.edu.br` / `ADM-000001`.
 - **Comandos de desenvolvimento (Fase 1):**
   ```bash
   # aplicar banco

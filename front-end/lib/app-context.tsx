@@ -99,16 +99,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [carregarPerfil])
 
   React.useEffect(() => {
+    if (!currentUser) {
+      setUsuarios([])
+      setCarregandoUsuarios(false)
+      return
+    }
+
     let ativo = true
     setCarregandoUsuarios(true)
-    Promise.all([
-      adminService.listarAlunos(),
-      adminService.listarProfessores(),
-      adminService.listarAdministradores(),
-    ])
-      .then(([alunos, professores, administradores]) => {
-        if (ativo) setUsuarios([...alunos, ...professores, ...administradores])
-      })
+    authService.listarUsuarios()
+      .then((lista) => { if (ativo) setUsuarios(lista) })
       .catch(() => {
         if (ativo) toast.error('Não foi possível carregar os usuários da API.')
       })
@@ -118,7 +118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [currentUser])
 
   // Cronômetro sincronizado na sessão.
   React.useEffect(() => {
@@ -143,13 +143,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const resultado = await authService.login(email, senha)
     if (resultado.usuario) {
       setCurrentUser(resultado.usuario)
-      setMostrarAtribuicoes(true)
+      setMostrarAtribuicoes(Boolean(resultado.usuario.boasVindas))
     }
     return resultado
   }, [])
 
   const fecharAtribuicoes = React.useCallback(() => {
     setMostrarAtribuicoes(false)
+    setCurrentUser((atual) => atual ? { ...atual, boasVindas: false } : atual)
+    void authService.marcarBoasVindasVista().catch(() => {})
   }, [])
 
   const logout = React.useCallback(async () => {

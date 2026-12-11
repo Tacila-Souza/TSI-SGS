@@ -20,6 +20,7 @@ export interface ResultadoLogin {
   usuario: User | null
   primeiroAcesso: boolean
   email: string
+  token?: string
 }
 
 export const authService = {
@@ -27,6 +28,7 @@ export const authService = {
     const resposta = await api.post<{
       primeiroAcesso?: boolean
       email: string
+      token?: string
       id?: number
       nome?: string
       role?: 'aluno' | 'professor' | 'coordenador'
@@ -37,7 +39,12 @@ export const authService = {
     }>('/api/auth/login.php', { email, senha })
     const dto = dados(resposta)
     if (dto.primeiroAcesso) {
-      return { usuario: null, primeiroAcesso: true, email: dto.email }
+      return {
+        usuario: null,
+        primeiroAcesso: true,
+        email: dto.email,
+        token: dto.token,
+      }
     }
     return {
       usuario: mapUsuario(dto as UsuarioDTO),
@@ -51,8 +58,17 @@ export const authService = {
     return mapUsuario(dados(resposta))
   },
 
+  async listarUsuarios(): Promise<User[]> {
+    const resposta = await api.get<UsuarioDTO[]>('/api/auth/usuarios.php')
+    return dados(resposta).map(mapUsuario)
+  },
+
   async logout(): Promise<void> {
     await api.post('/api/auth/logout.php', {})
+  },
+
+  async marcarBoasVindasVista(): Promise<void> {
+    await api.post('/api/auth/boas-vindas/visto.php', {})
   },
 
   async validarPrimeiroAcesso(email: string, identificador: string): Promise<string> {
