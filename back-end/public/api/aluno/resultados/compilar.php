@@ -216,6 +216,14 @@ $resultado['feedbacks'] = array_values(array_filter(
         || in_array((int) $feedback['grupoId'], $gruposDoAluno, true)
 ));
 
+// C-26: o aluno recebe os comentários dos colegas sem identificação de autoria.
+$resultado['feedbacks'] = array_map(
+    static fn (array $feedback): array => $feedback['tipo'] === 'par'
+        ? [...$feedback, 'avaliadorId' => 0, 'avaliadorNome' => null]
+        : $feedback,
+    $resultado['feedbacks']
+);
+
 $temAvaliacoesDePares = false;
 foreach ($notas as $notasDoGrupo) {
     if (!empty($notasDoGrupo['aluno'])) {

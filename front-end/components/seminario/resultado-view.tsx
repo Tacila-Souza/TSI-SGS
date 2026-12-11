@@ -60,7 +60,13 @@ function Feedbacks({
             <Badge variant="outline">Resumo do feedback de todos os alunos</Badge>
           </div>
           {dosAlunos.length > 0
-            ? dosAlunos.map((feedback, index) => cartao(feedback, `par-${index}`))
+            ? dosAlunos.every((feedback) => feedback.avaliadorId === 0)
+              ? (
+                <ul className="flex list-disc flex-col gap-2 rounded-lg bg-muted/60 p-3 pl-7 text-sm leading-relaxed text-foreground">
+                  {dosAlunos.map((feedback, index) => <li key={`par-${index}`}>{feedback.texto}</li>)}
+                </ul>
+              )
+              : dosAlunos.map((feedback, index) => cartao(feedback, `par-${index}`))
             : <p className="text-sm text-muted-foreground">{grupo.integrantes.length === 0 ? 'Feedbacks de pares disponíveis apenas para o seu grupo.' : 'Nenhum feedback registrado.'}</p>}
         </div>
       </div>
