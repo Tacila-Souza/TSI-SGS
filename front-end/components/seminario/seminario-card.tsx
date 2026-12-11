@@ -43,7 +43,7 @@ export function SeminarioCard({
       <CardContent className="flex flex-1 flex-col gap-3 text-sm text-muted-foreground">
         <p className="line-clamp-2 text-pretty">{seminario.descricao}</p>
         <div className="flex flex-wrap gap-1.5" aria-label="Datas e status das sessões">
-          {sessoes.map((sessao) => <Badge key={sessao.data} variant={sessao.status === 'finalizado' ? 'outline' : 'secondary'} className={sessao.status === 'finalizado' ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : ''}>{formatarDataCurta(sessao.data)} — {sessao.status === 'finalizado' ? 'Concluída' : 'Pendente'}</Badge>)}
+          {sessoes.map((sessao) => <Badge key={sessao.data} variant={sessao.status === 'finalizado' ? 'outline' : 'secondary'} className={sessao.status === 'finalizado' ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : ''}>{formatarDataCurta(sessao.data)} — {sessao.status === 'finalizado' ? 'Concluída' : sessao.status === 'em_andamento' ? 'Ao vivo' : 'Agendado'}</Badge>)}
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 border-t bg-muted/30 text-xs text-muted-foreground">
