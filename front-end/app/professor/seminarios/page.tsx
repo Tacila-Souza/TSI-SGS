@@ -27,7 +27,6 @@ type Filtro = 'todos' | SeminarioStatus
 
 const filtros: { value: Filtro; label: string }[] = [
   { value: 'todos', label: 'Todos' },
-  { value: 'rascunho', label: statusSeminarioLabel.rascunho },
   { value: 'agendado', label: statusSeminarioLabel.agendado },
   { value: 'em_andamento', label: statusSeminarioLabel.em_andamento },
   { value: 'finalizado', label: statusSeminarioLabel.finalizado },

@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { Separator } from '@/components/ui/separator'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/)
@@ -186,9 +187,6 @@ export function AppShell({
     carregandoPerfil,
     logout,
     live,
-    usuarios,
-    carregandoUsuarios,
-    loginAs,
     mostrarAtribuicoes,
     fecharAtribuicoes,
   } = useApp()
@@ -242,57 +240,8 @@ export function AppShell({
       ? `/professor/seminarios/${live.seminarioId}/apresentar`
       : `/aluno/seminarios/${live.seminarioId}/ao-vivo`
 
-  const professoresAtivos = usuarios.filter(
-    (usuario) =>
-      usuario.role === 'professor' &&
-      usuario.status === 'ativo'
-  )
-
   function handleLogout() {
-    logout()
-    router.replace('/')
-  }
-
-  function handleTrocarProfessor(professor: User) {
-    loginAs(professor)
-    window.location.assign('/professor')
-  }
-
-  function listaDeProfessores() {
-    if (carregandoUsuarios) {
-      return (
-        <DropdownMenuItem disabled>
-          Carregando professores...
-        </DropdownMenuItem>
-      )
-    }
-
-    if (professoresAtivos.length === 0) {
-      return (
-        <DropdownMenuItem disabled>
-          Nenhum professor ativo encontrado
-        </DropdownMenuItem>
-      )
-    }
-
-    return professoresAtivos.map((professor) => (
-      <DropdownMenuItem
-        key={professor.id}
-        disabled={
-          currentUser?.id === professor.id &&
-          currentUser?.nome === professor.nome
-        }
-        onClick={() =>
-          handleTrocarProfessor(professor)
-        }
-      >
-        <UserCircle />
-
-        <span className="truncate">
-          {professor.nome}
-        </span>
-      </DropdownMenuItem>
-    ))
+    void logout().finally(() => router.replace('/'))
   }
 
   return (
@@ -395,7 +344,7 @@ export function AppShell({
                 render={
                   <button
                     type="button"
-                    aria-label="Abrir menu para trocar professor"
+                    aria-label="Abrir menu do perfil"
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Avatar className="size-8">
@@ -410,7 +359,7 @@ export function AppShell({
                       </span>
 
                       <span className="truncate text-xs text-muted-foreground">
-                        {roleLabel[role]} · Trocar professor
+                        {roleLabel[role]} · Perfil
                       </span>
                     </div>
 
@@ -425,14 +374,12 @@ export function AppShell({
                 className="w-72"
               >
                 <div className="px-2 py-1.5 text-sm font-semibold">
-                  {role === 'coordenador'
-                    ? 'Entrar como professor'
-                    : 'Trocar professor'}
+                  Perfil conectado
                 </div>
 
                 <DropdownMenuSeparator />
 
-                {listaDeProfessores()}
+                <DropdownMenuItem disabled>{currentUser.nome}</DropdownMenuItem>
               </DropdownMenuContent>
               </DropdownMenu>
 
@@ -541,6 +488,10 @@ export function AppShell({
               </Button>
             )}
 
+            <div className="ml-auto flex items-center gap-1">
+              <ThemeToggle />
+            </div>
+
             {/* MENU SUPERIOR DIREITO */}
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -580,10 +531,10 @@ export function AppShell({
                 {role === 'professor' && (
                   <>
                     <div className="px-2 py-1.5 text-sm font-semibold">
-                      Trocar professor
+                      Perfil conectado
                     </div>
 
-                    {listaDeProfessores()}
+                    <DropdownMenuItem disabled>{currentUser.nome}</DropdownMenuItem>
 
                     <DropdownMenuSeparator />
                   </>
@@ -630,6 +581,9 @@ export function AppShell({
                   {ATRIBUICOES_POR_NIVEL[role].atribuicoes.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Estas informações ficam disponíveis em <strong>Perfil → Atribuições do nível</strong> sempre que quiser revê-las.
+              </p>
               <p className="text-xs text-muted-foreground">
                 Em caso de problemas no sistema, contate o suporte: <a className="font-medium text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
               </p>

@@ -35,11 +35,11 @@ export const ATRIBUICOES_POR_NIVEL: Record<Role, NivelAtribuicoes> = {
     resumo: 'Coordenação acadêmica; não cria nem conduz seminários por padrão.',
     atribuicoes: [
       'Administrar cursos e disciplinas.',
-      'Cadastrar, editar e inativar professores.',
-      'Cadastrar, editar e inativar alunos.',
+      'Cadastrar e editar professores.',
+      'Cadastrar e editar alunos.',
+      'Cadastrar administradores.',
       'Gerenciar vínculos de professor com disciplina.',
       'Gerenciar vínculos de aluno com disciplina (matrícula).',
-      'Exclusão lógica (ativo/inativo) e exclusão em lote; sem DELETE físico.',
       'Cursos e disciplinas com vínculos não podem ser excluídos.',
     ],
   },
@@ -67,7 +67,7 @@ export const ATRIBUICOES_POR_NIVEL: Record<Role, NivelAtribuicoes> = {
       'Notas por critério + feedback escrito; uma avaliação por grupo.',
       'Não acessa permissões de professor ou admin.',
       'Resultados com privacidade: detalhes/feedbacks só do próprio grupo (DP-036).',
-      'Não vê seminários em rascunho.',
+      'Só acompanha seminários cadastrados das disciplinas em que está matriculado.',
     ],
   },
 }

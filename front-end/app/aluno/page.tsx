@@ -3,10 +3,9 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { ArrowRight, BookOpen, CalendarDays, Clock, Radio, Users } from 'lucide-react'
-import { toast } from 'sonner'
 import { useApp } from '@/lib/app-context'
-import { alunoService } from '@/lib/services'
-import { obterSessoesSeminario, type Seminario } from '@/lib/types'
+import { useSeminariosAluno } from '@/hooks/useSeminariosAluno'
+import { obterSessoesSeminario } from '@/lib/types'
 import { formatarDataCurta } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -15,37 +14,24 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 
-function mensagemErro(erro: unknown): string {
-  return erro instanceof Error ? erro.message : 'Erro inesperado.'
-}
-
 export default function AlunoDashboardPage() {
-  const { currentUser, live } = useApp()
-  const [seminarios, setSeminarios] = React.useState<Seminario[]>([])
-  const [carregando, setCarregando] = React.useState(true)
+  const { currentUser } = useApp()
 
   const alunoId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_ALUNO_ID
     return configurado ? Number(configurado) : 1
   }, [])
 
-  React.useEffect(() => {
-    let ativo = true
-    setCarregando(true)
-    alunoService.listarSeminarios(alunoId)
-      .then((lista) => { if (ativo) setSeminarios(lista) })
-      .catch((erro) => { if (ativo) toast.error(mensagemErro(erro)) })
-      .finally(() => { if (ativo) setCarregando(false) })
-    return () => { ativo = false }
-  }, [alunoId])
+  const { seminarios, carregando } = useSeminariosAluno(alunoId)
 
-  const aoVivo = seminarios.find((seminario) => seminario.id === live.seminarioId)
-    ?? seminarios.find((seminario) => seminario.status === 'em_andamento')
-  const grupoAoVivo = aoVivo?.grupos.find((grupo) => grupo.id === live.grupoId)
-    ?? aoVivo?.grupos.find((grupo) => grupo.ordem === 1)
+  const aoVivo = seminarios.find((seminario) => seminario.status === 'em_andamento')
   const sessaoAoVivo = aoVivo
-    ? obterSessoesSeminario(aoVivo).find((sessao) => sessao.status !== 'finalizado')
+    ? obterSessoesSeminario(aoVivo).find((sessao) => sessao.status === 'em_andamento')
+      ?? obterSessoesSeminario(aoVivo).find((sessao) => sessao.status !== 'finalizado')
     : undefined
+  const grupoAoVivo = sessaoAoVivo?.grupos.find((grupo) => grupo.status === 'em_apresentacao')
+    ?? aoVivo?.grupos.find((grupo) => grupo.status === 'em_apresentacao')
+  const iniciadoEm = sessaoAoVivo?.iniciadoEm ?? null
   const hrefAoVivo = aoVivo
     ? `/aluno/seminarios/${aoVivo.id}/ao-vivo${sessaoAoVivo?.data ? `?data=${encodeURIComponent(sessaoAoVivo.data)}` : ''}`
     : '#'
@@ -57,7 +43,7 @@ export default function AlunoDashboardPage() {
         description="Acompanhe os seminários das suas disciplinas e participe das avaliações em tempo real."
       />
 
-      {aoVivo && grupoAoVivo ? (
+      {aoVivo ? (
         <Card className="border-emerald-500/40 bg-emerald-600/10 shadow-sm">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
@@ -67,9 +53,18 @@ export default function AlunoDashboardPage() {
                   Apresentação acontecendo agora
                   <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">Ao vivo</Badge>
                 </p>
-                <p className="text-sm text-foreground">
-                  <strong>{grupoAoVivo.nome}</strong> apresenta “{grupoAoVivo.tema}” em {aoVivo.disciplina}.
-                </p>
+                {grupoAoVivo ? (
+                  <p className="text-sm text-foreground">
+                    <strong>{grupoAoVivo.nome}</strong> apresenta “{grupoAoVivo.tema}” em {aoVivo.disciplina}.
+                  </p>
+                ) : (
+                  <p className="text-sm text-foreground">Aguarde a liberação do grupo em apresentação.</p>
+                )}
+                {iniciadoEm && (
+                  <p className="text-xs text-muted-foreground">
+                    Iniciada em {new Date(iniciadoEm).toLocaleString('pt-BR')}
+                  </p>
+                )}
               </div>
             </div>
             <Button nativeButton={false} render={<Link href={hrefAoVivo} />} size="sm">

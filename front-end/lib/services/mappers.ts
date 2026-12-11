@@ -15,20 +15,22 @@ export function mapUsuario(dto: {
   id: number
   nome: string
   email: string
-  role: 'aluno' | 'professor'
-  status: 'ativo' | 'inativo'
+  role: 'aluno' | 'professor' | 'coordenador'
   registro: string
   turmaIds: number[]
   anoMatricula?: number
   semestreEntrada?: string
+  boasVindas?: boolean
 }): User {
-  const prefixo = dto.role === 'aluno' ? 'u-al-' : 'u-prof-'
+  const prefixo = dto.role === 'aluno'
+    ? 'u-al-'
+    : dto.role === 'coordenador' ? 'u-adm-' : 'u-prof-'
   return {
     id: `${prefixo}${dto.id}`,
     nome: dto.nome,
     email: dto.email,
     role: dto.role,
-    status: dto.status,
+    boasVindas: dto.boasVindas,
     registro: dto.registro,
     turmaIds: dto.turmaIds.map((id) => `t-${id}`),
     ...(dto.role === 'aluno'
@@ -96,6 +98,8 @@ export function mapGrupo(dto: {
   tema: string
   integrantesIds: number[]
   ordem: number
+  status?: 'pendente' | 'em_apresentacao' | 'avaliado'
+  liberadoEm?: string | null
 }): Grupo {
   return {
     id: `g-${dto.id}`,
@@ -103,6 +107,8 @@ export function mapGrupo(dto: {
     tema: dto.tema,
     integrantesIds: dto.integrantesIds.map((id) => `u-al-${id}`),
     ordem: dto.ordem,
+    ...(dto.status ? { status: dto.status } : {}),
+    liberadoEm: dto.liberadoEm ?? null,
   }
 }
 
@@ -113,7 +119,9 @@ export function mapSessao(dto: {
   grupos: Parameters<typeof mapGrupo>[0][]
   presenca: Array<{ alunoId: number; presente: boolean }>
   chamadaRealizada?: boolean
-  status: 'agendado' | 'finalizado'
+  status: 'agendado' | 'em_andamento' | 'finalizado'
+  iniciadoEm?: string | null
+  encerradoEm?: string | null
 }): SeminarioSessao {
   return {
     ...(dto.id ? { id: dto.id } : {}),
@@ -125,6 +133,8 @@ export function mapSessao(dto: {
     ),
     chamadaRealizada: dto.chamadaRealizada,
     status: dto.status,
+    iniciadoEm: dto.iniciadoEm ?? null,
+    encerradoEm: dto.encerradoEm ?? null,
   }
 }
 

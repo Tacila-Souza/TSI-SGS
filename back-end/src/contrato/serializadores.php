@@ -10,7 +10,6 @@ function serializar_aluno(array $r): array
         'nome' => (string) $r['nome_completo'],
         'email' => (string) $r['email'],
         'role' => 'aluno',
-        'status' => (string) $r['status'],
         'registro' => (string) $r['matricula'],
         'turmaIds' => array_map('intval', $r['turma_ids'] ?? []),
         'anoMatricula' => (int) $r['ano_matricula'],
@@ -25,10 +24,65 @@ function serializar_professor(array $r): array
         'nome' => (string) $r['nome_completo'],
         'email' => (string) $r['email'],
         'role' => 'professor',
-        'status' => (string) $r['status'],
         'registro' => (string) $r['registro'],
         'turmaIds' => array_map('intval', $r['turma_ids'] ?? []),
     ];
+}
+
+function serializar_administrador(array $r): array
+{
+    return [
+        'id' => (int) $r['id'],
+        'nome' => (string) $r['nome_completo'],
+        'email' => (string) $r['email'],
+        'role' => 'coordenador',
+        'registro' => (string) $r['registro'],
+        'turmaIds' => [],
+    ];
+}
+
+function serializar_usuario_autenticado(PDO $pdo, array $usuario): array
+{
+    $tipo = (string) $usuario['tipo_usuario'];
+    $perfil = perfil_do_usuario($pdo, $usuario);
+    if ($perfil === null) {
+        responder_erro('Conta sem perfil correspondente.', 403);
+    }
+
+    $linha = [
+        'id' => (int) $perfil['id'],
+        'nome_completo' => (string) $perfil['nome_completo'],
+        'email' => (string) $usuario['email'],
+        'registro' => (string) $perfil['identificador'],
+    ];
+
+    $dto = match ($tipo) {
+        'aluno' => (function () use ($pdo, $linha, $perfil): array {
+            $linha['matricula'] = (string) $linha['registro'];
+            $linha['ano_matricula'] = 0;
+            $linha['semestre_entrada'] = '1';
+            $linha['turma_ids'] = turma_ids_aluno($pdo, (int) $perfil['id']);
+            $stmt = $pdo->prepare(
+                'SELECT ano_matricula, semestre_entrada FROM alunos WHERE id = ?'
+            );
+            $stmt->execute([(int) $perfil['id']]);
+            $dados = $stmt->fetch();
+            if ($dados !== false) {
+                $linha['ano_matricula'] = (int) $dados['ano_matricula'];
+                $linha['semestre_entrada'] = (string) $dados['semestre_entrada'];
+            }
+            return serializar_aluno($linha);
+        })(),
+        'professor' => (function () use ($pdo, $linha, $perfil): array {
+            $linha['turma_ids'] = turma_ids_professor($pdo, (int) $perfil['id']);
+            return serializar_professor($linha);
+        })(),
+        'administrador' => serializar_administrador($linha),
+        default => responder_erro('Tipo de usuário desconhecido.', 500),
+    };
+
+    $dto['boasVindas'] = !(bool) ($usuario['boas_vindas_vista'] ?? false);
+    return $dto;
 }
 
 function serializar_curso(array $r): array
@@ -95,6 +149,9 @@ function serializar_grupo(array $r): array
         'integrantesIds' => array_map('intval', $r['integrantes_ids'] ?? []),
         'ordem' => $ordem,
         'status' => (string) ($r['status'] ?? 'pendente'),
+        'liberadoEm' => isset($r['liberado_em']) && $r['liberado_em'] !== null
+            ? (string) $r['liberado_em']
+            : null,
     ];
 }
 
@@ -102,6 +159,7 @@ function status_sessao_api(string $status): string
 {
     return match ($status) {
         'concluida' => 'finalizado',
+        'em_andamento' => 'em_andamento',
         default => 'agendado',
     };
 }
@@ -109,7 +167,6 @@ function status_sessao_api(string $status): string
 function status_seminario_api(string $status): string
 {
     return match ($status) {
-        'pendente' => 'rascunho',
         'concluido' => 'finalizado',
         default => $status,
     };
@@ -133,6 +190,12 @@ function serializar_sessao(array $r): array
         'presenca' => $presenca,
         'chamadaRealizada' => !empty($r['presencas']),
         'status' => status_sessao_api((string) $r['status']),
+        'iniciadoEm' => isset($r['iniciado_em']) && $r['iniciado_em'] !== null
+            ? (string) $r['iniciado_em']
+            : null,
+        'encerradoEm' => isset($r['encerrado_em']) && $r['encerrado_em'] !== null
+            ? (string) $r['encerrado_em']
+            : null,
     ];
 }
 

@@ -1,7 +1,7 @@
 import { api } from './api'
 import { mapCurso, mapDisciplina, mapGrupo, mapSeminario, mapUsuario, toApiId } from './mappers'
 import type { Curso, DisciplinaAdmin, ResultadoDTO } from '@/lib/types-admin'
-import type { Seminario } from '@/lib/types'
+import type { EstadoApresentacao, Seminario } from '@/lib/types'
 
 type CursoDTO = Parameters<typeof mapCurso>[0]
 type DisciplinaDTO = Parameters<typeof mapDisciplina>[0]
@@ -15,6 +15,28 @@ interface Envelope<T> {
 function dados<T>(envelope: Envelope<T>): T {
   if (envelope.dados === undefined) throw new Error('A API não retornou dados.')
   return envelope.dados
+}
+
+type ApresentacaoDTO = {
+  seminarioId: number
+  dataId: number
+  dataSessao: string
+  status: 'agendado' | 'em_andamento' | 'finalizado'
+  iniciadoEm: string | null
+  encerradoEm: string | null
+  grupos: Array<{
+    id: number
+    tema: string
+    ordem_apresentacao: number | null
+    status: string
+    liberadoEm: string | null
+    integrantes_ids: number[]
+    avaliado: boolean
+    notas?: Array<{ criterioId: number; alunoId: number | null; nota: number }>
+    feedback?: string
+  }>
+  gruposAvaliados: number
+  totalGrupos: number
 }
 
 export interface SeminarioPayload {
@@ -160,24 +182,9 @@ export const professorService = {
   },
 
   async carregarApresentacao(professorId: number, dataId: number) {
-    const resposta = await api.get<{
-      seminarioId: number
-      dataId: number
-      dataSessao: string
-      status: string
-      grupos: Array<{
-        id: number
-        tema: string
-        ordem_apresentacao: number | null
-        status: string
-        integrantes_ids: number[]
-        avaliado: boolean
-        notas?: Array<{ criterioId: number; alunoId: number | null; nota: number }>
-        feedback?: string
-      }>
-      gruposAvaliados: number
-      totalGrupos: number
-    }>(`/api/professor/apresentacao/carregar.php?professor_id=${professorId}&data_id=${dataId}`)
+    const resposta = await api.get<ApresentacaoDTO>(
+      `/api/professor/apresentacao/carregar.php?professor_id=${professorId}&data_id=${dataId}`,
+    )
     return dados(resposta)
   },
 
@@ -193,6 +200,42 @@ export const professorService = {
       { notas, feedback },
     )
     return resposta
+  },
+
+  async iniciarApresentacao(
+    professorId: number,
+    dataId: number,
+    grupoId?: number,
+  ) {
+    const sufixo = grupoId !== undefined ? `&grupo_id=${grupoId}` : ''
+    const resposta = await api.post<ApresentacaoDTO>(
+      `/api/professor/apresentacao/iniciar.php?professor_id=${professorId}&data_id=${dataId}${sufixo}`,
+      {},
+    )
+    return dados(resposta)
+  },
+
+  async encerrarGrupoApresentacao(professorId: number, grupoId: number) {
+    const resposta = await api.post<{
+      grupoId: number
+      dataId: number
+      status: string
+      liberadoEm: string
+    }>(
+      `/api/professor/apresentacao/encerrar-grupo.php?professor_id=${professorId}&grupo_id=${grupoId}`,
+      {},
+    )
+    return dados(resposta)
+  },
+
+  async estadoApresentacao(
+    professorId: number,
+    dataId: number,
+  ): Promise<EstadoApresentacao> {
+    const resposta = await api.get<EstadoApresentacao>(
+      `/api/professor/apresentacao/estado.php?professor_id=${professorId}&data_id=${dataId}`,
+    )
+    return dados(resposta)
   },
 
   async encerrarApresentacao(professorId: number, dataId: number) {

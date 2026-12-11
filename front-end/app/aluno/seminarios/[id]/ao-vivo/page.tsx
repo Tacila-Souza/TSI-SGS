@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle, Radio, Save } from 'lucide-react'
 import { toast } from 'sonner'
+import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
 import { alunoService } from '@/lib/services'
 import type { FormularioAvaliacao } from '@/lib/services/aluno'
 import type { ResultadoDTO } from '@/lib/types-admin'
@@ -39,7 +40,6 @@ export default function AlunoAoVivoPage() {
   const [feedback, setFeedback] = React.useState('')
   const [erro, setErro] = React.useState('')
   const [salva, setSalva] = React.useState(false)
-  const [tempoRestante, setTempoRestante] = React.useState(0)
 
   const alunoId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_ALUNO_ID
@@ -97,25 +97,25 @@ export default function AlunoAoVivoPage() {
   const sessaoAtual = sessoes.find((item) => item.data === searchParams.get('data')) ?? sessoes[0]
   const finalizada = sessaoAtual?.status === 'finalizado'
 
-  // Cronômetro local: o tempo vem do seminário configurado pelo professor,
-  // mas a contagem permanece somente no cliente (não é persistida).
-  React.useEffect(() => {
-    if (!seminario || finalizada) return
-    setTempoRestante(seminario.tempoApresentacaoMin * 60)
-    const intervalo = window.setInterval(() => {
-      setTempoRestante((atual) => Math.max(0, atual - 1))
-    }, 1000)
-    return () => window.clearInterval(intervalo)
-  }, [seminario?.id, seminario?.tempoApresentacaoMin, finalizada, sessaoAtual?.id])
+  const { estado } = useEstadoAoVivo(
+    sessaoAtual?.id ?? null,
+    { tipo: 'aluno', id: alunoId },
+  )
 
-  const live: LiveState = {
-    seminarioId: seminario?.id ?? null,
-    grupoId: grupo ? `g-${grupo.id}` : null,
-    status: tempoRestante > 0 ? 'em_andamento' : 'finalizada',
-    running: tempoRestante > 0,
-    durationSec: (seminario?.tempoApresentacaoMin ?? 0) * 60,
-    remainingSec: tempoRestante,
-  }
+  // O relógio é calculado no backend a partir de iniciado_em; o valor
+  // consultado no polling apenas atualiza a exibição, não a origem do tempo.
+  const live: LiveState = React.useMemo(() => {
+    const duracao = (seminario?.tempoApresentacaoMin ?? 0) * 60
+    const aoVivo = estado?.status === 'em_andamento'
+    return {
+      seminarioId: seminario?.id ?? null,
+      grupoId: estado?.grupoAtual ? `g-${estado.grupoAtual.id}` : grupo ? `g-${grupo.id}` : null,
+      status: aoVivo ? 'em_andamento' : 'finalizada',
+      running: aoVivo && (estado?.remainingSec ?? 0) > 0,
+      durationSec: duracao,
+      remainingSec: estado?.remainingSec ?? duracao,
+    }
+  }, [estado, grupo, seminario?.tempoApresentacaoMin, seminario?.id])
 
   if (carregando && !seminario) return <p className="text-sm text-muted-foreground">Carregando avaliação…</p>
   if (!seminario) return <Card><CardContent className="p-8 text-center">Seminário não encontrado.</CardContent></Card>
@@ -205,14 +205,23 @@ export default function AlunoAoVivoPage() {
         {!finalizada && (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-emerald-500/20 bg-background/60 py-4">
             <p className="text-center text-sm font-medium">
-              {grupo ? `${grupo.nome} — ${grupo.tema}` : 'Aguardando o grupo em apresentação'}
+              {estado?.grupoAtual
+                ? `${estado.grupoAtual.nome} — ${estado.grupoAtual.tema}`
+                : grupo ? `${grupo.nome} — ${grupo.tema}` : 'Aguardando o grupo em apresentação'}
             </p>
+            {estado?.iniciadoEm && (
+              <p className="text-center text-xs text-muted-foreground">
+                Apresentação iniciada em {new Date(estado.iniciadoEm).toLocaleString('pt-BR')}
+              </p>
+            )}
+            {estado?.grupoAtual?.liberadoEm && (
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800">
+                Avaliação liberada para este grupo
+              </Badge>
+            )}
             <LiveTimer
               live={live}
               onStart={semAcao}
-              onPause={semAcao}
-              onResume={semAcao}
-              onReset={semAcao}
               somenteLeitura
             />
             <p className="text-xs text-muted-foreground">Tempo configurado pelo professor: {seminario.tempoApresentacaoMin} min</p>

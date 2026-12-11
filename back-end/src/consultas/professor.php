@@ -54,10 +54,40 @@ function validar_propriedade_disciplina(PDO $pdo, int $disciplinaId, int $profes
     return $disciplina;
 }
 
-function marcar_seminario_agendado(PDO $pdo, int $seminarioId): void
+function recalcular_status_seminario(PDO $pdo, int $seminarioId): void
 {
-    $stmt = $pdo->prepare("UPDATE seminarios SET status = 'agendado' WHERE id = ? AND status = 'pendente'");
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM seminario_datas
+         WHERE seminario_id = ? AND status = 'em_andamento'"
+    );
     $stmt->execute([$seminarioId]);
+    $emAndamento = (int) $stmt->fetchColumn();
+
+    if ($emAndamento > 0) {
+        $status = 'em_andamento';
+    } else {
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM seminario_datas
+             WHERE seminario_id = ? AND status <> 'concluida'"
+        );
+        $stmt->execute([$seminarioId]);
+        $datasPendentes = (int) $stmt->fetchColumn();
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM grupos g
+             INNER JOIN seminario_datas sd ON sd.id = g.seminario_data_id
+             WHERE sd.seminario_id = ? AND g.status <> 'avaliado'"
+        );
+        $stmt->execute([$seminarioId]);
+        $gruposPendentes = (int) $stmt->fetchColumn();
+
+        $status = $datasPendentes === 0 && $gruposPendentes === 0
+            ? 'concluido'
+            : 'agendado';
+    }
+
+    $stmt = $pdo->prepare('UPDATE seminarios SET status = ? WHERE id = ?');
+    $stmt->execute([$status, $seminarioId]);
 }
 
 function listar_cursos_professor(PDO $pdo, int $professorId): array
@@ -92,10 +122,11 @@ function listar_alunos_disciplina(PDO $pdo, int $professorId, int $disciplinaId)
     validar_propriedade_disciplina($pdo, $disciplinaId, $professorId);
 
     $stmt = $pdo->prepare(
-        "SELECT a.id, a.nome_completo, a.email, a.matricula, a.ano_matricula, a.semestre_entrada, a.status
+        "SELECT a.id, a.nome_completo, u.email, a.matricula, a.ano_matricula, a.semestre_entrada
          FROM alunos a
+         INNER JOIN usuarios u ON u.id = a.usuario_id
          INNER JOIN disciplina_aluno da ON da.aluno_id = a.id
-         WHERE da.disciplina_id = ? AND a.status = 'ativo'
+         WHERE da.disciplina_id = ?
          ORDER BY a.nome_completo"
     );
     $stmt->execute([$disciplinaId]);
@@ -190,9 +221,9 @@ function listar_presencas_sessao(PDO $pdo, int $dataId, int $professorId): array
          INNER JOIN seminario_datas sd ON sd.id = ?
          INNER JOIN seminarios s ON s.id = sd.seminario_id
          LEFT JOIN presencas p ON p.aluno_id = a.id AND p.seminario_data_id = sd.id
-         WHERE da.disciplina_id = s.disciplina_id AND a.status = ?
+         WHERE da.disciplina_id = s.disciplina_id
          ORDER BY a.nome_completo'
     );
-    $stmt->execute([$dataId, 'ativo']);
+    $stmt->execute([$dataId]);
     return $stmt->fetchAll();
 }

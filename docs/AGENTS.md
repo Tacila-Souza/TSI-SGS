@@ -44,7 +44,7 @@ Se a tarefa for de frontend, leia também `front-end/lib/types.ts` e `front-end/
 ### Contrato JSON
 
 - JSON de entrada e saída: **camelCase**, alinhado a `front-end/lib/types.ts`.
-- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`, `incluir_inativos`).
+- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`).
 - IDs na API: **numéricos** (exceto o `id` sintético de avaliação, `av-...`). IDs no frontend: strings opacas com prefixo (`u-al-1`, `u-prof-1`, `t-1`, `s-1`, `g-1`). A conversão fica em `front-end/lib/services`.
 - Envelope: `{ "sucesso": true, "dados": ... }` ou `{ "sucesso": false, "mensagem": ..., "erros": ... }`.
 - A API nunca devolve linhas cruas do banco.
@@ -67,14 +67,14 @@ Se a tarefa for de frontend, leia também `front-end/lib/types.ts` e `front-end/
 
 - O DDL oficial é `database/01_schema_ddl.sql`. Blocos SQL das specs são ilustrativos; não copiar.
 - Não alterar o schema sem atualizar a documentação e justificar.
-- Alunos e professores têm exclusão lógica (`status` `ativo`/`inativo`), nunca `DELETE` físico.
+- Usuários e perfis não têm `status` nesta etapa; operações de exclusão/inativação não existem.
 - Um aluno não pode pertencer a dois grupos da mesma sessão; há trigger para `INSERT` e `UPDATE` em `grupo_alunos`.
 - Validações de sessão×grupo e de matrícula×presença ficam no backend; o banco não faz essas checagens complexas.
 - `cursos.sigla` é persistida; `Turma.nome` deriva dela. Período existe apenas no cadastro de aluno (`anoMatricula` + `semestreEntrada`).
 - Os selects de curso/disciplina do formulário de seminário vêm da API; nunca de `mock-data`. O professor ativo nos testes vem de `NEXT_PUBLIC_PROFESSOR_ID` em `front-end/.env.local`.
 - `seminario_criterios` não tem descrição; critério é nome, peso e tipo.
 - Cursos com disciplinas e disciplinas com seminários não podem ser excluídos; retornar `409 Conflict`.
-- Listagens filtram ativos por padrão; `?incluir_inativos=1` inclui inativos.
+- Autenticação centralizada em `usuarios`; sessão PHP com cookie, `credentials: 'include'` no frontend e perfil lido do banco (DP-002/DP-044/DP-045).
 - Aplicar os scripts na ordem `01` → `02` → `03` com o cliente `mysql`; `DELIMITER $$` não funciona em PDO. Ver `docs/README.md`, seção 8.1.
 
 ### Backend
@@ -97,7 +97,7 @@ Se a tarefa for de frontend, leia também `front-end/lib/types.ts` e `front-end/
 - O `AppProvider` é a fachada de estado; pode mudar por dentro, mas os componentes devem mudar o mínimo possível.
 - Código novo não importa `mock-data.ts`; os mocks são legado de demonstração.
 - `Criterio` não possui `descricao`; `Turma` não possui `periodo`; `Curso` possui `sigla`.
-- `LiveState` (cronômetro e grupo em apresentação) é somente do cliente; não tentar persisti-lo nem derivá-lo do banco.
+- O estado ao vivo é persistido no backend: `seminario_datas.status`, `iniciado_em`, `encerrado_em` e `grupos.status = 'em_apresentacao'`/`liberado_em`. O React apenas apresenta o estado recebido; cronômetro é calculado a partir de `iniciado_em` (DP-040/DP-041/DP-043).
 - O cálculo oficial de notas vem de `/api/professor/resultados/compilar.php` ou `/api/aluno/resultados/compilar.php`, conforme o perfil; não duplicar a fórmula no React.
 - Se um tipo do frontend mudar, atualizar o contrato JSON e os mapeamentos.
 
@@ -157,7 +157,7 @@ Siga a arquitetura híbrida: CRUD simples com SQL PDO no endpoint; fluxos comple
 Regras:
 - PHP puro, PDO e prepared statements; sem framework/ORM.
 - JSON camelCase; query string snake_case; IDs numéricos na API e prefixados no frontend via lib/services.
-- Sem autenticação real: ?professor_id= e ?aluno_id=; admin sem ID.
+- Login único por e-mail/senha; `?professor_id=` e `?aluno_id=` não identificam mais o usuário.
 - Exclusão lógica de alunos/professores.
 - Cálculo de notas e mock no backend.
 - O schema oficial é database/01_schema_ddl.sql; não copie SQL das specs.
@@ -192,7 +192,7 @@ Antes de codar, responda:
 
 ## 9. O que não fazer
 
-- Não implementar autenticação real sem uma decisão explícita.
+- Não reintroduzir identidade por query string nem autorização baseada apenas no navegador.
 - Não trocar PHP puro por framework.
 - Não criar `/api/comum`, `index.php`, `processa.php` ou `crud.php`.
 - Não usar `PATCH`; o padrão é `PUT`.

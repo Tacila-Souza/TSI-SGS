@@ -1,7 +1,7 @@
 import { api } from './api'
 import { mapCriterio, mapGrupo, mapSeminario, toApiId } from './mappers'
 import type { ResultadoDTO } from '@/lib/types-admin'
-import type { Seminario } from '@/lib/types'
+import type { EstadoApresentacao, Seminario } from '@/lib/types'
 
 type SeminarioDTO = Parameters<typeof mapSeminario>[0]
 type CriterioDTO = Parameters<typeof mapCriterio>[0]
@@ -50,6 +50,16 @@ export const alunoService = {
       `/api/aluno/seminarios/detalhes.php?aluno_id=${alunoId}&id=${toApiId(id)}`,
     )
     return mapSeminario(dados(resposta))
+  },
+
+  async estadoApresentacao(
+    alunoId: number,
+    dataId: number,
+  ): Promise<EstadoApresentacao> {
+    const resposta = await api.get<EstadoApresentacao>(
+      `/api/aluno/apresentacao/estado.php?aluno_id=${alunoId}&data_id=${dataId}`,
+    )
+    return dados(resposta)
   },
 
   async formulario(alunoId: number, dataId: number): Promise<FormularioAvaliacao> {

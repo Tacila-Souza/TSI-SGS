@@ -65,8 +65,11 @@ function formulario_avaliacao_aluno(PDO $pdo, int $alunoId, int $dataId): array
 
     $grupos = carregar_grupos_sessao($pdo, $dataId);
     $grupos = array_values(array_filter($grupos, static function (array $grupo) use ($alunoId): bool {
+        // Um grupo encerrado pelo professor (avaliado) continua elegível enquanto
+        // a avaliação estiver liberada e a sessão em andamento: é exatamente a
+        // janela de votação. O bloqueio é feito por liberado_em e pelo status da data.
         return !in_array($alunoId, $grupo['integrantes_ids'], true)
-            && ($grupo['status'] ?? 'pendente') !== 'avaliado'
+            && ($grupo['liberado_em'] ?? null) !== null
             && !empty($grupo['integrantes_ids']);
     }));
 

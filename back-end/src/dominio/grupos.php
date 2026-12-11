@@ -15,7 +15,7 @@ function validar_alunos_disciplina(PDO $pdo, array $alunoIds, int $disciplinaId)
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) FROM disciplina_aluno da
          INNER JOIN alunos a ON a.id = da.aluno_id
-         WHERE da.disciplina_id = ? AND a.status = 'ativo'
+         WHERE da.disciplina_id = ?
          AND a.id IN ({$marcadores})"
     );
 
@@ -76,7 +76,7 @@ function criar_grupo(PDO $pdo, int $professorId, int $dataId, array $dados): arr
         throw $e;
     }
 
-    marcar_seminario_agendado($pdo, (int) $seminario['id']);
+    // O status do seminário é agregado; grupos não alteram o status geral.
 
     return buscar_grupo($pdo, $grupoId);
 }
@@ -165,7 +165,7 @@ function editar_grupo(PDO $pdo, int $professorId, int $grupoId, array $dados): a
         throw $e;
     }
 
-    marcar_seminario_agendado($pdo, (int) $seminario['id']);
+    // O status do seminário é agregado; grupos não alteram o status geral.
 
     return buscar_grupo($pdo, $grupoId);
 }
@@ -457,10 +457,7 @@ function sincronizar_grupos(PDO $pdo, int $professorId, int $dataId, array $dado
         throw $e;
     }
 
-    marcar_seminario_agendado(
-        $pdo,
-        (int) $seminario['id']
-    );
+    // O status do seminário é agregado; grupos não alteram o status geral.
 
     return listar_grupos_sessao(
         $pdo,

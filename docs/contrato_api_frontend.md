@@ -55,7 +55,7 @@
 | 201 | Cadastro concluído. |
 | 204 | Preflight CORS (`OPTIONS`), sem corpo. |
 | 400 | Dados inválidos ou regra de negócio violada. |
-| 401 | Reservado para autenticação real; não usado no MVP. |
+| 401 | Sessão ausente, inválida ou credenciais incorretas. |
 | 403 | Recurso pertence a outro usuário/perfil. |
 | 404 | Registro não encontrado. |
 | 409 | Unicidade ou dependência que impede exclusão. |
@@ -131,18 +131,17 @@
 
 | Contexto | Banco | API/Frontend | Observação |
 | --- | --- | --- | --- |
-| Seminário | `pendente` | `rascunho` | O backend força `pendente` ao criar. |
-| Seminário | `agendado` | `agendado` | |
-| Seminário | `em_andamento` | `em_andamento` | |
-| Seminário | `concluido` | `finalizado` | |
+| Seminário | `agendado` | `agendado` | O backend força `agendado` ao criar, independente de grupos ou chamada. |
+| Seminário | `em_andamento` | `em_andamento` | Agregado: pelo menos uma sessão `em_andamento`. |
+| Seminário | `concluido` | `finalizado` | Agregado: todas as sessões concluídas e todos os grupos avaliados. |
 | Sessão | `agendada` | `agendado` | |
-| Sessão | `em_andamento` | `agendado` | A UI não diferencia “em andamento” de “agendado” na sessão; o estado ao vivo fica no cliente. |
-| Sessão | `concluida` | `finalizado` | |
+| Sessão | `em_andamento` | `em_andamento` | Fonte oficial do estado ao vivo; expõe `iniciadoEm`. |
+| Sessão | `concluida` | `finalizado` | Expõe `encerradoEm`. |
 | Sessão | `cancelada` | fora do MVP | Não expor na UI atual. |
 | Avaliação | `professor` | `professor` | |
 | Avaliação | `aluno` | `par` | “Par” = avaliação por outro aluno. |
-| Grupo | `pendente`, `em_apresentacao`, `avaliado` | campo extra opcional | A UI atual não usa status do grupo. |
-| Usuário | `ativo`, `inativo` | `ativo`, `inativo` | |
+| Grupo | `pendente`, `em_apresentacao`, `avaliado` | `pendente`, `em_apresentacao`, `avaliado` | `liberadoEm` indica que a avaliação por pares foi liberada para aquele grupo. |
+| Usuário | sem `status`; `tipo_usuario` = `administrador`, `professor`, `aluno` | `coordenador`, `professor`, `aluno` | Sem ativação/desativação nesta etapa. |
 | Perfil | `aluno`, `professor` | `aluno`, `professor` | O admin é `coordenador`, sem registro no banco. |
 
 ## 6. Datas, horários e números
@@ -172,7 +171,6 @@ Usado em listagens administrativas, seleção de perfil e dados do usuário loga
   "nome": "Ana Beatriz Souza",
   "email": "ana.beatriz.souza@aluno.instituto.edu.br",
   "role": "aluno",
-  "status": "ativo",
   "registro": "20261001",
   "turmaIds": [1],
   "anoMatricula": 2026,
@@ -182,12 +180,12 @@ Usado em listagens administrativas, seleção de perfil e dados do usuário loga
 
 | Campo | Tipo | Obrigatório | Origem |
 | --- | --- | --- | --- |
-| `id` | number | sim | `alunos.id` ou `professores.id` |
+| `id` | number | sim | `alunos.id`, `professores.id` ou `administradores.id` |
 | `nome` | string | sim | `nome_completo` |
-| `email` | string | sim | `email` |
-| `role` | `"aluno"` \| `"professor"` \| `"coordenador"` | sim | tabela de origem; admin fixo |
-| `status` | `"ativo"` \| `"inativo"` | sim | `status` |
-| `registro` | string | sim | `matricula` (aluno) ou `registro` (professor) |
+| `email` | string | sim | `usuarios.email` (JOIN por `usuario_id`) |
+| `role` | `"aluno"` \| `"professor"` \| `"coordenador"` | sim | `usuarios.tipo_usuario` (`administrador` → `coordenador`) |
+| `registro` | string | sim | `matricula` (aluno) ou `registro` (professor/admin) |
+| `boasVindas` | boolean | não | `usuarios.boas_vindas_vista` invertido; controla o aviso de bem-vindo |
 | `turmaIds` | number[] | sim | disciplinas do aluno/professor |
 | `anoMatricula` | number | não | somente aluno |
 | `semestreEntrada` | `"1"` \| `"2"` | não | somente aluno |
@@ -530,10 +528,13 @@ Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar
 | --- | --- | --- |
 | `seminarioId`, `dataId` | number | IDs numéricos da API. |
 | `dataSessao` | string | `seminario_datas.data_apresentacao` (`YYYY-MM-DD`). |
-| `status` | string | Status **bruto** do banco (`agendada`, `em_andamento`, `concluida`); não passa pelo de-para da seção 5. |
+| `status` | string | Status da sessão após o de-para da seção 5: `agendado`, `em_andamento` ou `finalizado`. |
+| `iniciadoEm`, `encerradoEm` | string \| null | Horários persistidos da apresentação (`YYYY-MM-DD HH:MM:SS`). |
 | `grupos` | array | Linhas de `grupos` da sessão, ordenadas por `ordem_apresentacao, id`. |
 | `grupos[].integrantes_ids` | number[] | Vínculos de `grupo_alunos`. |
 | `grupos[].integrantes` | array | Nomes dos integrantes (`{ alunoId, nome }`) para os critérios individuais; inclui alunos inativos. |
+| `grupos[].status` | string | `pendente`, `em_apresentacao` ou `avaliado`. |
+| `grupos[].liberadoEm` | string \| null | Horário em que a avaliação por pares foi liberada para o grupo. |
 | `grupos[].avaliado` | boolean | `true` quando existir pelo menos uma nota **do professor** para aquele grupo. |
 | `grupos[].notas` | array | Notas já salvas do professor na sessão/grupo; `alunoId` é `null` para critério de grupo. |
 | `grupos[].feedback` | string | Texto salvo do professor; `""` quando ainda não houver feedback. |
@@ -677,7 +678,7 @@ Resposta de `GET /api/aluno/avaliacoes/formulario.php` e de `POST /api/aluno/ava
 }
 ```
 
-- O backend força o status inicial `pendente`; o DTO devolve `rascunho`.
+- O backend força o status inicial `agendado`; o DTO devolve `agendado`.
 - A soma dos pesos dos critérios deve ser 100.
 - `pesoProfessor` é 0–1; o backend converte para 0–100.
 - Edição completa: datas e critérios são identificados por `id`. Itens com `id` são atualizados; itens sem `id` são criados; itens omitidos são removidos somente se não houver histórico; caso contrário, `409 Conflict`.
@@ -806,16 +807,21 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 
 | Endpoint | Método | DTO de resposta | Consumidor no frontend |
 | --- | --- | --- | --- |
-| `/api/admin/{alunos,professores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
+| `/api/admin/{alunos,professores,administradores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
+| `/api/auth/login.php`, `me.php`, `logout.php`, `usuarios.php`, `boas-vindas/visto.php` | POST/GET | `UsuarioDTO`, `UsuarioDTO[]` ou `{ primeiroAcesso, email, token }` | `auth.ts` → login, hidratação, logout e lista de usuários |
+| `/api/auth/primeiro-acesso/{validar,salvar}.php`, `/api/auth/recuperacao/{validar,redefinir}.php` | POST | `{ token }` / `{ primeiroAcessoConcluido }` / `{ senhaRedefinida }` | `auth.ts` → primeiro acesso e recuperação |
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |
 | `/api/professor/grupos/excluir.php` | DELETE | `{ "id": number }` | `professor.ts` → aba de grupos |
 | `/api/professor/presencas/{listar,salvar}.php` | GET/POST | `[{ alunoId: number, nome: string, presente: boolean }]` | `professor.ts` → aba de chamada |
-| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `grupos[].integrantes` para os critérios individuais | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
+| `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `iniciadoEm`, `encerradoEm`, `grupos[].liberadoEm` e `grupos[].integrantes` | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
+| `/api/professor/apresentacao/estado.php` | GET | `EstadoApresentacaoDTO` — `{ seminarioId, dataId, dataSessao, status, iniciadoEm, encerradoEm, tempoApresentacaoMin, remainingSec, grupoAtual }` | `professor.ts` → `useEstadoAoVivo` |
+| `/api/professor/apresentacao/encerrar-grupo.php` | POST | `{ grupoId, dataId, status: "avaliado", liberadoEm }` | `professor.ts` → tela ao vivo |
 | `/api/professor/apresentacao/encerrar.php` | POST | `{ dataId, status: "finalizado", gruposPendentes }` | `professor.ts` → tela ao vivo |
 | `/api/professor/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) | `professor.ts` → `ResultadoView` |
 | `/api/aluno/seminarios/{listar,detalhes}.php` | GET | `SeminarioDTO` / `SeminarioDTO[]` | `aluno.ts` → dashboard, listagem e detalhes |
+| `/api/aluno/apresentacao/estado.php` | GET | `EstadoApresentacaoDTO` (mesmo formato do endpoint do professor) | `aluno.ts` → `useEstadoAoVivo` (polling) |
 | `/api/aluno/avaliacoes/{formulario,salvar}.php` | GET/POST | `FormularioAvaliacaoAlunoDTO` (7.12), com `grupos[].integrantes` opcional para os critérios individuais | `aluno.ts` → `/aluno/seminarios/[id]/ao-vivo` |
 | `/api/aluno/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) com critérios, notas do professor por critério e privacidade (DP-036) | `aluno.ts` → detalhes e `/aluno/resultados` |
 

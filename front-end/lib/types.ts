@@ -3,14 +3,11 @@
 
 export type Role = 'coordenador' | 'professor' | 'aluno'
 
-export type UserStatus = 'ativo' | 'inativo'
-
 export interface User {
   id: string
   nome: string
   email: string
   role: Role
-  status: UserStatus
   /** Matrícula (aluno) ou SIAPE/registro (professor). */
   registro: string
   /** Turmas ou disciplinas às quais o usuário está vinculado. */
@@ -18,6 +15,8 @@ export interface User {
   /** Metadados acadêmicos usados no cadastro de alunos. */
   anoMatricula?: number
   semestreEntrada?: '1' | '2'
+  /** Indica se o aviso de boas-vindas ainda deve ser exibido. */
+  boasVindas?: boolean
 }
 
 export interface Turma {
@@ -49,10 +48,13 @@ export interface Grupo {
   integrantesIds: string[]
   /** Ordem de apresentação definida pelo sorteio. */
   ordem: number
+  /** Estado da apresentação do grupo no backend. */
+  status?: 'pendente' | 'em_apresentacao' | 'avaliado'
+  /** Horário em que a avaliação deste grupo foi liberada. */
+  liberadoEm?: string | null
 }
 
 export type SeminarioStatus =
-  | 'rascunho'
   | 'agendado'
   | 'em_andamento'
   | 'finalizado'
@@ -65,7 +67,30 @@ export interface SeminarioSessao {
   grupos: Grupo[]
   presenca: Record<string, boolean>
   chamadaRealizada?: boolean
-  status: 'agendado' | 'finalizado'
+  status: 'agendado' | 'em_andamento' | 'finalizado'
+  iniciadoEm?: string | null
+  encerradoEm?: string | null
+}
+
+/** Estado oficial da apresentação, persistido no backend. */
+export interface EstadoApresentacao {
+  seminarioId: number
+  dataId: number
+  dataSessao: string
+  status: 'agendado' | 'em_andamento' | 'finalizado'
+  iniciadoEm: string | null
+  encerradoEm: string | null
+  tempoApresentacaoMin: number
+  remainingSec: number | null
+  grupoAtual: {
+    id: number
+    nome: string
+    tema: string
+    integrantesIds: number[]
+    ordem: number
+    status: string
+    liberadoEm: string | null
+  } | null
 }
 
 export interface Seminario {
@@ -93,7 +118,7 @@ export interface Seminario {
 export function obterSessoesSeminario(seminario: Seminario): SeminarioSessao[] {
   return seminario.sessoes?.length
     ? seminario.sessoes
-    : [{ data: seminario.data, grupos: seminario.grupos, presenca: seminario.presenca, status: seminario.status === 'finalizado' ? 'finalizado' : 'agendado' }]
+    : [{ data: seminario.data, grupos: seminario.grupos, presenca: seminario.presenca, status: seminario.status }]
 }
 
 export type AvaliacaoTipo = 'professor' | 'par'

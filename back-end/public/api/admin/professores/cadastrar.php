@@ -11,24 +11,10 @@ $nome = campo_texto($dados, 'nome', 150);
 $email = campo_email($dados);
 $registro = campo_texto($dados, 'registro', 30);
 
-foreach ([
-    'email' => $email,
-    'registro' => $registro,
-] as $coluna => $valor) {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM professores WHERE {$coluna} = ?");
-    $stmt->execute([$valor]);
-    if ((int) $stmt->fetchColumn() > 0) {
-        throw new HttpErro('E-mail ou registro já cadastrado.', 409);
-    }
-}
-
-$stmt = $pdo->prepare(
-    'INSERT INTO professores (nome_completo, email, registro) VALUES (?, ?, ?)'
-);
-$stmt->execute([$nome, $email, $registro]);
+$perfil = criar_usuario_perfil($pdo, 'professor', $nome, $email, $registro);
 
 responder_sucesso(
-    serializar_professor(buscar_professor($pdo, (int) $pdo->lastInsertId())),
+    serializar_professor(buscar_professor($pdo, (int) $perfil['id'])),
     201,
-    'Professor cadastrado com sucesso.'
+    'Professor cadastrado com sucesso. Credencial inicial: registro institucional.'
 );

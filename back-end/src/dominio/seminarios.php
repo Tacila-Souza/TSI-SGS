@@ -87,7 +87,7 @@ function criar_seminario(PDO $pdo, int $professorId, array $dados): array
             $tempo,
             $pesoProfessor,
             $pesoAlunos,
-            'pendente',
+            'agendado',
         ]);
         $seminarioId = (int) $pdo->lastInsertId();
 

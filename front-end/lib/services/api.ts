@@ -24,6 +24,7 @@ async function request<T>(caminho: string, init?: RequestInit): Promise<Envelope
   try {
     resposta = await fetch(`${BASE_URL}${caminho}`, {
       ...init,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(init?.headers ?? {}),

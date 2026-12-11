@@ -50,15 +50,15 @@ Nomes antigos como `/backend/`, `/frontend/` e `/dados/` devem ser lidos como `/
 - **URL base de desenvolvimento:** `http://localhost:8000` (sem `/api`); os endpoints documentados já incluem o prefixo `/api/...`.
 - **Servidor local:** `php -S localhost:8000 -t back-end/public`.
 - **MySQL 8.0.13+**; o ambiente local usa MySQL 8.0.44. MariaDB/XAMPP não é o alvo.
-- **Sem autenticação real no MVP:** o professor envia `?professor_id={id}`, o aluno envia `?aluno_id={id}` e o admin não envia identificador. A limitação está registrada na seção 6.3.15 do documento técnico.
-- **Exclusão lógica** de alunos e professores por `status` (`ativo`/`inativo`).
+- **Autenticação centralizada:** login único por e-mail/senha em `usuarios`, sessão PHP e perfil lido do banco. Ver seção 6.3.15 e `docs/especs/autenticacao.md`.
+- **Sem `status` de usuário:** não há ativação/desativação nem exclusão de alunos/professores nesta etapa.
 - **Cálculo de notas no backend**, por média ponderada normalizada. O React não recalcula a nota oficial.
 - **Mock de notas dos alunos** completo, idempotente e dentro da mesma transação da avaliação do professor.
 - **Backend híbrido:** CRUD simples pode ter SQL PDO no próprio endpoint; fluxos complexos ficam em `src/dominio/`; consultas compartilhadas podem ir para `src/consultas/`; a conversão para DTO fica em `src/contrato/`.
 - **Contrato JSON:** a API devolve DTOs em camelCase, com IDs numéricos; o frontend converte os IDs para strings prefixadas em `lib/services`. O contrato completo está em `docs/contrato_api_frontend.md`.
 - **Ambiente PHP:** credenciais ficam em `back-end/.env` (não versionado). O modelo versionado é `back-end/.env.example`; o `.gitignore` da raiz ignora `.env` e `.env.*`, exceto o example.
-- **Ambiente frontend:** `front-end/.env.example` documenta `NEXT_PUBLIC_API_BASE_URL` e `NEXT_PUBLIC_PROFESSOR_ID`. O arquivo local `front-end/.env.local` (não versionado) define o professor ativo usado nos testes da área de professor — hoje `3`, porque os professores 1 e 2 foram inativados durante os testes admin.
-- **Identidade padrão do MVP:** `PROFESSOR_PADRAO=1` e `ALUNO_PADRAO=1` ficam no `.env` e são expostas como constantes no bootstrap. O frontend usa esses valores, mas a query string `?professor_id=` / `?aluno_id=` continua obrigatória conforme o contrato.
+- **Ambiente frontend:** `front-end/.env.example` documenta `NEXT_PUBLIC_API_BASE_URL`. A identidade do usuário vem da sessão; `NEXT_PUBLIC_PROFESSOR_ID`/`NEXT_PUBLIC_ALUNO_ID` são apenas auxiliares legados de desenvolvimento.
+- **Seeds de autenticação:** 14 contas (9 alunos, 3 professores, 2 administradores). Credenciais iniciais: matrícula para alunos e registro para professores/administradores; todas exigem primeiro acesso. Exemplo: `admin@instituicao.edu.br` / `ADM-000001`.
 - **Comandos de desenvolvimento (Fase 1):**
   ```bash
   # aplicar banco
@@ -215,12 +215,12 @@ Para agentes de IA, use também **`docs/AGENTS.md`**, que contém as instruçõe
 - Alunos e professores são excluídos logicamente, nunca com `DELETE` físico.
 - Um aluno não pode pertencer a dois grupos da mesma sessão; o banco protege `INSERT` e `UPDATE` em `grupo_alunos` com triggers.
 - Cursos com disciplinas e disciplinas com seminários não podem ser excluídos; o backend responde `409 Conflict`.
-- As listagens filtram registros ativos por padrão; `?incluir_inativos=1` inclui inativos.
+- Os scripts oficiais já consolidam autenticação e apresentações; `database/dev/` serve apenas para migrar bancos antigos.
 
 ### Contrato JSON
 
 - JSON de entrada e saída: **camelCase**, alinhado a `front-end/lib/types.ts`.
-- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`, `incluir_inativos`).
+- Query string: **snake_case** (`professor_id`, `aluno_id`, `data_id`, `grupo_id`, `disciplina_id`).
 - IDs na API: **numéricos** (exceto o `id` sintético de avaliação, `av-...`). IDs no frontend: strings opacas com prefixo (`u-al-1`, `u-prof-1`, `t-1`, `s-1`, `g-1`). A conversão é feita em `front-end/lib/services`.
 - A API nunca devolve linhas cruas do banco.
 - Envelopes de resposta seguem a seção 6.3.10: `{ "sucesso": true, "dados": ... }` ou `{ "sucesso": false, "mensagem": ..., "erros": ... }`.
@@ -253,8 +253,8 @@ Regras obrigatórias:
 - Endpoints em back-end/public/api/{perfil}/{recurso}/{acao}.php, um arquivo por operação.
 - JSON em camelCase e query string em snake_case.
 - A API devolve DTOs; nunca linhas cruas do banco.
-- Sem autenticação real: use ?professor_id= e ?aluno_id=; admin não envia ID.
-- Exclusão de alunos/professores é lógica (status ativo/inativo).
+- Login único: use e-mail e senha; o perfil vem de `usuarios.tipo_usuario`.
+- Não há exclusão/inativação de usuários nesta etapa.
 - Cálculo de notas e mock ficam no backend; o React não recalcula a nota oficial.
 - O schema oficial é database/01_schema_ddl.sql; não copie SQL das specs.
 - Novas chamadas HTTP do frontend ficam em lib/services.
@@ -318,7 +318,7 @@ O `DELIMITER $$` de `02_trigger_exclusividade.sql` é uma diretiva do cliente `m
 - **Frontend integrado, mas dependente da API:** as telas consomem `lib/services`; sem o backend rodando, elas falham ao carregar. Isso é esperado no handoff.
 - **IDs diferentes:** o banco usa inteiros; o frontend usa strings prefixadas. A conversão é responsabilidade de `lib/services`.
 - **Nomes diferentes:** o banco usa `nome_completo`, `matricula`, `ano_matricula`, `cursos.sigla`; o frontend usa `nome`, `registro`, `anoMatricula`, `sigla`. O contrato define o de-para.
-- **Enums diferentes:** `pendente`/`concluido` no banco vs `rascunho`/`finalizado` no frontend; `aluno` vs `par`. O contrato define o de-para.
+- **Enums diferentes:** `concluido`/`finalizado` no banco vs `finalizado` no frontend; `aluno` vs `par`. `pendente`/`rascunho` foram eliminados de `seminarios`; `grupos` mantém `pendente` como "aguardando apresentação". O contrato define o de-para.
 - **`Turma` não é uma tabela:** no frontend, `Turma` representa uma disciplina com dados do curso. O `id` de `Turma` é o `id` de `disciplinas`.
 - **Campos derivados:** `Turma.nome` vem de `cursos.sigla` (agora persistida); `Grupo.nome` e `chamadaRealizada` são derivados. `Turma.periodo` e `Criterio.descricao` foram removidos do protótipo; período existe apenas no cadastro de aluno.
 - **`chamadaRealizada`:** não existe no schema; deve ser derivada da existência de registros em `presencas` para a sessão.

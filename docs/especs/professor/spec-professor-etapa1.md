@@ -40,7 +40,7 @@
 
 * **Origem:** Acesso através do botão "Novo Seminário" na listagem /professor/seminarios.  
 
-* **Destinos:** Após salvar com sucesso, o sistema redireciona o professor para a próxima etapa (organizar grupos e chamada) do seminário recém-criado, que recebe o status inicial "pendente" aguardando a configuração dos alunos.
+* **Destinos:** Após salvar com sucesso, o sistema redireciona o professor para a próxima etapa (organizar grupos e chamada) do seminário recém-criado, que já recebe o status inicial `agendado`, independente de grupos ou chamada.
 
 ## **4\. Funcionalidades identificadas**
 
@@ -62,7 +62,7 @@
 
 * **RN-003 \- Filtro de Disciplinas:** Uma disciplina só pode ser selecionada após a escolha prévia de um curso válido.  
 
-* **RN-004 \- Status Automático (Pendente):** O backend deve forçar o status inicial do registro como "pendente" no banco de dados.
+* **RN-004 \- Status Automático (Agendado):** O backend deve gravar o status inicial do registro como `agendado` no banco de dados, no mesmo `INSERT` do cadastro.
 
 ## **6\. Banco de dados (Bloco A)**
 
@@ -87,7 +87,7 @@
 
   * peso\_alunos (INT)  
 
-  * status (VARCHAR, default 'pendente')  
+  * status (VARCHAR, default 'agendado')  
 
 * **Tabela** seminario\_datas **(1:N):**  
 
@@ -115,7 +115,7 @@
 
 > **Identidade no MVP:** todos os endpoints desta seção exigem `?professor_id={id}`. Não há autenticação real; a limitação está registrada na seção 6.3.15 do documento técnico. Os caminhos abaixo seguem o padrão `/api/professor/...` definido na seção 6.3.
 >
-> **Contrato JSON:** os nomes de campos do payload seguem `docs/contrato_api_frontend.md` (`turmaId`, `titulo`, `descricao`, `tempoApresentacaoMin`, `pesoProfessor`, `datas` e `criterios`). Os nomes de colunas abaixo são do banco. O status inicial `pendente` é entregue ao frontend como `rascunho`.
+> **Contrato JSON:** os nomes de campos do payload seguem `docs/contrato_api_frontend.md` (`turmaId`, `titulo`, `descricao`, `tempoApresentacaoMin`, `pesoProfessor`, `datas` e `criterios`). Os nomes de colunas abaixo são do banco. O status inicial `agendado` é entregue ao frontend como `agendado`.
 
 * **Endpoints e Processamento:**  
 
