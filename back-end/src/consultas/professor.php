@@ -92,9 +92,16 @@ function recalcular_status_seminario(PDO $pdo, int $seminarioId): void
 
 function listar_cursos_professor(PDO $pdo, int $professorId): array
 {
-    // O seletor de curso do formulário deve refletir todos os cursos cadastrados.
-    // A validação de propriedade continua sendo feita ao criar/editar o seminário.
-    $stmt = $pdo->query('SELECT id, sigla, nome, descricao FROM cursos ORDER BY nome');
+    // PR-03: o seletor de curso exibe apenas cursos que possuam ao menos uma
+    // disciplina lecionada pelo professor autenticado.
+    $stmt = $pdo->prepare(
+        'SELECT DISTINCT c.id, c.sigla, c.nome, c.descricao
+         FROM cursos c
+         INNER JOIN disciplinas d ON d.curso_id = c.id
+         WHERE d.professor_id = ?
+         ORDER BY c.nome'
+    );
+    $stmt->execute([$professorId]);
     return $stmt->fetchAll();
 }
 
@@ -106,7 +113,9 @@ function listar_disciplinas_professor(PDO $pdo, int $professorId, ?int $cursoId)
             INNER JOIN cursos c ON c.id = d.curso_id
             LEFT JOIN professores p ON p.id = d.professor_id
             WHERE 1 = 1';
-    $params = [];
+    // PR-03: apenas as disciplinas lecionadas pelo professor autenticado.
+    $params = [$professorId];
+    $sql .= ' AND d.professor_id = ?';
     if ($cursoId !== null) {
         $sql .= ' AND d.curso_id = ?';
         $params[] = $cursoId;

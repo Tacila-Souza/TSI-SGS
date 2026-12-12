@@ -318,17 +318,39 @@ export default function NovoSeminarioPage() {
   }
 
   async function salvar() {
-    const datasValidas = datas
-      .filter((item) => item.data)
+    // PR-07: somente a duplicata exata (data + horário) é inválida.
+    // A mesma data com horários diferentes e o mesmo horário em datas
+    // diferentes são combinações permitidas.
+    const datasPreenchidas = datas.filter(
+      (item) => item.data && item.horario
+    )
+    const combinacoesUnicas = new Set(
+      datasPreenchidas.map(
+        (item) => `${item.data}T${item.horario}`
+      )
+    )
+
+    if (
+      combinacoesUnicas.size !== datasPreenchidas.length
+    ) {
+      toast.error(
+        'Não é possível cadastrar duas sessões com a mesma data e o mesmo horário.'
+      )
+      return
+    }
+
+    const datasValidas = datasPreenchidas
       .filter(
         (item, index, all) =>
           all.findIndex(
             (candidate) =>
-              candidate.data === item.data
+              candidate.data === item.data &&
+              candidate.horario === item.horario
           ) === index
       )
       .sort((a, b) =>
-        a.data.localeCompare(b.data)
+        a.data.localeCompare(b.data) ||
+        a.horario.localeCompare(b.horario)
       )
 
     if (
@@ -591,7 +613,7 @@ export default function NovoSeminarioPage() {
 
             <CardContent className="flex flex-col gap-3">
               <p className="text-sm text-muted-foreground">
-                Adicione pelo menos uma data; cada sessão pode ter seu próprio horário.
+                Adicione pelo menos uma data; cada sessão pode ter seu próprio horário. Não é permitido repetir a mesma data com o mesmo horário — datas diferentes podem usar o mesmo horário e a mesma data pode ter horários diferentes.
               </p>
 
               {datas.map((sessao, index) => (

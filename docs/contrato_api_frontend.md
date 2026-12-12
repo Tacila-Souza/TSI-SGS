@@ -783,7 +783,7 @@ Regras:
 - `NEXT_PUBLIC_API_BASE_URL` define a URL base do servidor (`http://localhost:8000`, sem `/api`). O service concatena o caminho completo do endpoint, que já inclui `/api/...`; não fixar URLs nos componentes.
 - `api.ts` desembrulha o envelope e lança um erro tipado quando `sucesso === false`.
 - `mappers.ts` converte IDs numéricos em prefixados e vice-versa.
-- Os selects de curso/disciplina do formulário de seminário usam `professorService.listarCursos` e `listarDisciplinas`, que consomem diretamente o banco; a propriedade do professor é validada no cadastro/edição do seminário (DP-027).
+- Os selects de curso/disciplina do formulário de seminário usam `professorService.listarCursos` e `listarDisciplinas`, que consomem diretamente o banco. Desde a PR-03 (DP-049) os dois endpoints retornam apenas cursos com disciplinas do professor autenticado e disciplinas lecionadas por ele; a propriedade continua sendo validada no cadastro/edição do seminário.
 - Componentes chamam o `AppProvider` ou funções de serviço; não chamam `fetch` diretamente.
 
 ### 9.2. `AppProvider`
