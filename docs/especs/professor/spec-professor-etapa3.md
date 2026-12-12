@@ -49,7 +49,7 @@
 
 * **RN-001 \- Status do Grupo:** Ao salvar as notas de um grupo, a badge lateral deve mudar de "Pendente" para "Avaliado" (e o contador superior 0/3 avaliados deve incrementar). O professor pode re-selecionar um grupo "Avaliado" e editar as notas enquanto a sessão não for encerrada.  
 
-* **RN-002 \- Trava de Encerramento:** O botão "Encerrar apresentação" idealmente deve avisar ou bloquear a conclusão se ainda houver grupos com status "Pendente" naquela data.  
+* **RN-002 \- Trava de Encerramento:** O botão "Encerrar apresentação" idealmente deve avisar ou bloquear a conclusão se ainda houver grupos com status "Pendente" naquela data. Pela PR-04 (DP-053), os rótulos visíveis passam a ser "Finalizar apresentação (grupo)" (encerra apenas o grupo atual) e "Finalizar seminário" (encerra a **data atual**, sem encerrar as demais datas).  
 
 * **RN-003 \- Cálculo da Nota Individual Final:** para cada aluno `s` de um grupo `g`, o backend deve calcular a nota em três etapas:
 

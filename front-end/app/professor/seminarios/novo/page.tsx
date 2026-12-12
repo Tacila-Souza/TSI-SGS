@@ -427,6 +427,14 @@ export default function NovoSeminarioPage() {
     }
   }
 
+  // PR-06: o rótulo e a condição de envio são compartilhados pelos botões
+  // do topo e do fim do formulário.
+  const podeSalvar =
+    totalPeso === 100 && totalComposicao === 100
+  const rotuloEnvio = editId
+    ? 'Salvar alterações'
+    : 'Criar e agendar seminário'
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -440,9 +448,19 @@ export default function NovoSeminarioPage() {
             ? 'Atualize os dados e salve as alterações do seminário.'
             : 'Configure o curso, a disciplina, as datas e os critérios de avaliação.'
         }
-      />
+      >
+        <Button
+          type="submit"
+          form="form-seminario"
+          disabled={!podeSalvar}
+        >
+          <CalendarPlus data-icon="inline-start" />
+          {rotuloEnvio}
+        </Button>
+      </PageHeader>
 
       <form
+        id="form-seminario"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -511,7 +529,7 @@ export default function NovoSeminarioPage() {
                     setTurmaId('')
                   }}
                 >
-                  <SelectTrigger aria-required="true">
+                  <SelectTrigger aria-required="true" className="w-full">
                     <SelectValue
                       placeholder={
                         carregando
@@ -551,6 +569,7 @@ export default function NovoSeminarioPage() {
                 >
                   <SelectTrigger
                     aria-required="true"
+                    className="w-full"
                     disabled={
                       !cursoId ||
                       disciplinas.length === 0
@@ -931,7 +950,7 @@ export default function NovoSeminarioPage() {
                           )
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
 
@@ -973,16 +992,12 @@ export default function NovoSeminarioPage() {
 
             <Button
               type="submit"
-              disabled={
-                totalPeso !== 100 ||
-                totalComposicao !== 100
-              }
+              form="form-seminario"
+              disabled={!podeSalvar}
             >
               <CalendarPlus data-icon="inline-start" />
 
-              {editId
-                ? 'Salvar alterações'
-                : 'Criar e agendar seminário'}
+              {rotuloEnvio}
             </Button>
           </CardContent>
         </Card>

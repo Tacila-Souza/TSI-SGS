@@ -382,16 +382,16 @@ async function concluirSessao() {
               )}
               <div className="flex w-full max-w-xl flex-col items-center gap-3">
                 <p className="rounded-md border bg-muted/50 px-4 py-3 text-center text-sm text-muted-foreground">
-                  Você pode clicar em “Editar Avaliação” em qualquer grupo acima para ajustar notas antes de finalizar esta data.
+                  Você pode clicar em “Editar Avaliação” em qualquer grupo acima para ajustar notas antes de finalizar o seminário.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {grupoAtual && live.status === 'em_andamento' && estado?.grupoAtual?.id === grupoAtual.id && (
                     <Button variant="outline" onClick={() => void encerrarGrupo()}>
-                      Encerrar apresentação do grupo
+                      Finalizar apresentação (grupo)
                     </Button>
                   )}
                   {todosAvaliados ? (
-                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar essa data</Button>
+                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar seminário</Button>
                   ) : null}
                 </div>
               </div>

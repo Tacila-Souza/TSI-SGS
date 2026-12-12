@@ -62,7 +62,9 @@
 
 * **RN-004 \- Mudança de Status:** Ao concluir o registro do primeiro grupo ou ao salvar a primeira chamada, o status do seminário passa para agendado.  
 
-* **RN-005 \- Elegibilidade para avaliação por pares:** o aluno só pode avaliar se estiver em `presencas` com `presente = 1` para o `seminario_data_id` atual. Se não estiver, o acesso é bloqueado. O aluno também não pode avaliar o próprio grupo: se ele pertence ao `grupo_id` que está com status "em apresentação", a avaliação é bloqueada por conflito de interesse.
+* **RN-005 \- Elegibilidade para avaliação por pares:** o aluno só pode avaliar se estiver em `presencas` com `presente = 1` para o `seminario_data_id` atual. Se não estiver, o acesso é bloqueado. O aluno também não pode avaliar o próprio grupo: se ele pertence ao `grupo_id` que está com status "em apresentação", a avaliação é bloqueada por conflito de interesse.  
+
+* **RN-006 \- Visualização do seminário cadastrado (PR-08/PR-09/PR-10):** a página de detalhe exibe a descrição cadastrada (com texto explícito quando vazia), a minutagem por apresentação junto ao agendamento e, no cartão de grupo, usa o **tema** como identificação principal e o badge "Ordem de apresentação: Nº" ("—" quando não houver ordem). O campo `nome` sintético continua na API para a tela ao vivo (DP-055).  
 
 ## **6\. Banco de dados (Bloco A)**
 
