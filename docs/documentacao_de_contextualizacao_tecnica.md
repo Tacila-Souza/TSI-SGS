@@ -258,7 +258,7 @@ As pastas oficiais do projeto são:
 | Pasta | Conteúdo |
 | ----- | -------- |
 | `/docs/` | Documentação técnica, especificações e padrões de código. |
-| `/database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql` e `03_seeds_dml.sql`. |
+| `/database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql`, `03_seeds_dml.sql` e o seed ampliado opcional `05_seeds_ampliados.sql`. |
 | `/back-end/` | API PHP. |
 | `/front-end/` | Aplicação Next.js/React. |
 
@@ -973,4 +973,5 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-054 | PR-05/PR-06: `w-full` é aplicado apenas aos triggers de curso/disciplina/tipo do formulário, não ao componente global `SelectTrigger`; o botão de envio no topo usa `form="form-seminario"` porque `PageHeader` fica fora do `<form>`. | Nomes longos não são truncados sem afetar outros selects, e os dois botões submetem exatamente o mesmo formulário com o mesmo rótulo e validação. |
 | DP-055 | PR-08/PR-09/PR-10: a visualização do professor mostra descrição (com estado vazio explícito), minutagem por apresentação no agendamento e usa o tema como identificação do cartão de grupo, com badge "Ordem de apresentação: Nº". | O nome sintético "Grupo N" deixa de ser a identidade principal na visualização; a API continua devolvendo `nome` para compatibilidade com a tela ao vivo. |
 | DP-056 | C-35: o bloco "Ranking completo" começa expandido e pode ser recolhido por um botão com `aria-expanded`/`aria-controls` em professor e aluno. | Preserva o comportamento atual e permite recolher o bloco em páginas com vários seminários, sem nova dependência de UI. |
+| DP-057 | C-36: `database/05_seeds_ampliados.sql` é um seed **opcional** aplicado após 01–03, com IDs altos explícitos, 30 alunos, 6 professores, 10 disciplinas e 8 seminários. Respeita PR-07 e PR-12 e reutiliza o esquema de autenticação centralizada. | Testes de volume e de agregação entre datas não dependem de dados mockados nem exigem reconstruir o banco. |
 

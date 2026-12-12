@@ -36,7 +36,7 @@ A aplicação é dividida em:
 | Pasta | Conteúdo |
 | --- | --- |
 | `/docs` | Documentação técnica, specs, padrões de código e contrato JSON. |
-| `/database` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql` e `03_seeds_dml.sql`. |
+| `/database` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql`, `03_seeds_dml.sql` e o seed ampliado opcional `05_seeds_ampliados.sql`. |
 | `/back-end` | API PHP. O document root é `back-end/public/`. |
 | `/front-end` | Aplicação Next.js/React. |
 
@@ -82,7 +82,7 @@ Nomes antigos como `/backend/`, `/frontend/` e `/dados/` devem ser lidos como `/
 | --- | --- |
 | `back-end/` | API PHP. **Vazia neste pacote.** Deve conter `public/` (document root, único exposto via HTTP) e `src/` (código interno). |
 | `front-end/` | Aplicação Next.js/React + TypeScript; `lib/services/` concentra as chamadas HTTP. |
-| `database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql` e `03_seeds_dml.sql`. |
+| `database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql`, `03_seeds_dml.sql` e o seed ampliado opcional `05_seeds_ampliados.sql`. |
 | `docs/` | Guia de entrada, documentação técnica, contrato JSON, padrões de código e specs por perfil. |
 | `.gitignore` | Ignora `node_modules`, `.next`, `.env` locais e credenciais do backend (`back-end/.env`, `back-end/.env.*`, exceto `.env.example`). |
 
@@ -290,8 +290,9 @@ Antes de codar, responda com:
 | `docs/especs/aluno/` | Especificação do portal do aluno. |
 | `back-end/README.md` | Configuração do `.env`, comandos do servidor e convenções da API. |
 | `database/01_schema_ddl.sql` | Fonte oficial das tabelas, colunas, FKs e índices. |
-| `database/02_trigger_exclusividade.sql` | Regra de exclusividade de grupo por sessão (INSERT e UPDATE). |
+| `database/02_trigger_exclusividade.sql` | Regra de exclusividade de grupo por seminário, em qualquer data (INSERT e UPDATE). |
 | `database/03_seeds_dml.sql` | Dados iniciais para desenvolvimento. |
+| `database/05_seeds_ampliados.sql` | População ampliada e opcional para testes de volume, filtros e ranking entre datas (C-36). |
 | `front-end/lib/services/` | Services por perfil (`admin.ts`, `professor.ts`, `aluno.ts`) e helpers (`api.ts`, `mappers.ts`). |
 | `front-end/lib/types.ts` | Tipos de domínio usados pela UI. |
 | `front-end/lib/mock-data.ts` | Dados de demonstração; não é fonte de verdade. |
@@ -307,6 +308,14 @@ mysql -u root -p < database/03_seeds_dml.sql
 ```
 
 Após os três scripts oficiais, `database/04_dev_sessao_avaliacao.sql` é opcional e específico de desenvolvimento: prepara uma sessão ativa para testar a avaliação por pares. Ele não substitui os seeds e pode ser executado quantas vezes for necessário.
+
+Para cenários com mais volume (vários cursos, professores, alunos, disciplinas e seminários com múltiplas datas), execute `database/05_seeds_ampliados.sql` depois dos scripts 01–03:
+
+```bash
+mysql -u root -p < database/05_seeds_ampliados.sql
+```
+
+O script usa IDs explícitos altos e não substitui `03_seeds_dml.sql`. Reaplique `02_trigger_exclusividade.sql` em bancos já instalados para atualizar a regra de exclusividade para o mesmo seminário.
 
 O `DELIMITER $$` de `02_trigger_exclusividade.sql` é uma diretiva do cliente `mysql`, não um comando SQL do servidor. Por isso o trigger deve ser aplicado via CLI; se for necessário fazê-lo por PHP, remova as linhas `DELIMITER`, o sufixo `$$` e envie o `CREATE TRIGGER` como uma única instrução.
 
