@@ -73,7 +73,9 @@
 
   `M_g = (1 / |G|) × Σ F_s`
 
-* **RN-005 \- Arredondamento e ausência de avaliadores:** o cálculo deve manter a precisão total e arredondar para duas casas decimais apenas na resposta JSON. Se não houver aluno avaliador elegível (`n = 0`), o backend deve usar `P_s = T_s` e sinalizar essa condição na resposta, evitando divisão por zero em turmas com um único grupo.
+* **RN-005 \- Arredondamento e ausência de avaliadores:** o cálculo deve manter a precisão total e arredondar para duas casas decimais apenas na resposta JSON. Se não houver aluno avaliador elegível (`n = 0`), o backend deve usar `P_s = T_s` e sinalizar essa condição na resposta, evitando divisão por zero em turmas com um único grupo.  
+
+* **RN-006 \- Ranking geral entre datas (C-32):** quando o seminário tiver mais de uma data de apresentação, o ranking geral compara os grupos de todas as **datas concluídas**. Para cada grupo `g`, a nota agregada é `R_g = (1 / n) × Σ M_g,d`, onde `M_g,d` é a média geral do grupo na data `d` e `n` é a quantidade de datas concluídas nas quais o grupo foi avaliado. O resultado é ordenado por `R_g` decrescente e arredondado a duas casas no JSON. O ranking por sessão permanece disponível em `porData` e na aba de resultados da data. A visão do aluno contém apenas posição, tema e média — nenhuma nota individual (AL-04/DP-036).  
 
 ## **6\. Banco de dados (Bloco A)**
 

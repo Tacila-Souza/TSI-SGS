@@ -507,6 +507,19 @@ No perfil aluno, o endpoint complementa o DTO do domínio com `pesoProfessor`, `
 | `notasParesPorCriterio` | array (opcional) | Mesmo formato, com a média das notas dos colegas por critério. No endpoint do aluno, o array é vazio nos grupos dos quais ele não participa (DP-036). |
 | `feedbacks` | array | Feedbacks coletados, de `professor` e de `par`, com `tipo`, `avaliadorId` e `avaliadorNome`; a UI separa os dois tipos. Respeita a privacidade do aluno (DP-036). |
 
+#### 7.10.1. Visão agregada (C-32)
+
+`GET /api/{professor,aluno}/resultados/compilar-geral.php?seminario_id={id}` devolve o mesmo envelope com um `ResultadoDTO` onde:
+
+- `agregado` é `true`;
+- `dataId` é `0` e `dataSessao` é vazia (o DTO não representa uma sessão);
+- `ranking[].mediaGeral` é a média aritmética das médias gerais do grupo nas datas **concluídas** (RN-006/DP-052);
+- `ranking[].integrantes` é vazio, `notaProfessor`/`notaAlunos` são `0` e `feedbacks` é vazio — a visão agregada é somente ranking;
+- `porData` traz `{ dataId, dataSessao, horario, ranking: [{ posicao, grupoId, grupoNome, tema, mediaGeral }] }` para cada data concluída;
+- no perfil aluno, `validar_matricula_seminario` autoriza a consulta e nenhuma nota individual é devolvida.
+
+Consumidor: `ResultadoGeralView` (professor: `/professor/seminarios/{id}`; aluno: `/aluno/resultados`), exibido somente quando há mais de uma data de apresentação.
+
 ### 7.11. `ApresentacaoDTO`
 
 Resposta de `GET /api/professor/apresentacao/carregar.php`, de `POST .../iniciar.php` e de `POST .../salvar-avaliacao.php`. É o payload que monta a tela ao vivo do professor.
@@ -839,10 +852,12 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | `/api/professor/apresentacao/encerrar-grupo.php` | POST | `{ grupoId, dataId, status: "avaliado", liberadoEm }` | `professor.ts` → tela ao vivo |
 | `/api/professor/apresentacao/encerrar.php` | POST | `{ dataId, status: "finalizado", gruposPendentes }` | `professor.ts` → tela ao vivo |
 | `/api/professor/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) | `professor.ts` → `ResultadoView` |
+| `/api/professor/resultados/compilar-geral.php` | GET | `ResultadoDTO` agregado (7.10.1) | `professor.ts` → `ResultadoGeralView` |
 | `/api/aluno/seminarios/{listar,detalhes}.php` | GET | `SeminarioDTO` / `SeminarioDTO[]` | `aluno.ts` → dashboard, listagem e detalhes |
 | `/api/aluno/apresentacao/estado.php` | GET | `EstadoApresentacaoDTO` (mesmo formato do endpoint do professor) | `aluno.ts` → `useEstadoAoVivo` (polling) |
 | `/api/aluno/avaliacoes/{formulario,salvar}.php` | GET/POST | `FormularioAvaliacaoAlunoDTO` (7.12), com `grupos[].integrantes` opcional para os critérios individuais | `aluno.ts` → `/aluno/seminarios/[id]/ao-vivo` |
 | `/api/aluno/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) com critérios, notas do professor por critério e privacidade (DP-036) | `aluno.ts` → detalhes e `/aluno/resultados` |
+| `/api/aluno/resultados/compilar-geral.php` | GET | `ResultadoDTO` agregado (7.10.1), sem notas individuais | `aluno.ts` → `ResultadoGeralView` em `/aluno/resultados` |
 
 Regras de manutenção:
 

@@ -430,6 +430,7 @@ Todos os endpoints abaixo exigem `?professor_id={id}`.
 | POST | `/api/professor/apresentacao/salvar-avaliacao.php?professor_id={id}&data_id={id}&grupo_id={id}` | Salva notas e feedback, com transação. |
 | POST | `/api/professor/apresentacao/encerrar.php?professor_id={id}&data_id={id}` | Conclui a sessão (grava `encerrado_em`) e recalcula o status do seminário; exige todos os grupos encerrados. |
 | GET | `/api/professor/resultados/compilar.php?professor_id={id}&data_id={id}` | Compila ranking e detalhamento. |
+| GET | `/api/professor/resultados/compilar-geral.php?professor_id={id}&seminario_id={id}` | C-32: ranking geral do seminário com média das médias das datas concluídas. |
 
 **Aluno**
 
@@ -443,6 +444,7 @@ Todos os endpoints abaixo exigem `?aluno_id={id}`.
 | GET | `/api/aluno/avaliacoes/formulario.php?aluno_id={id}&data_id={id}` | Rubrica e grupos com avaliação liberada. |
 | POST | `/api/aluno/avaliacoes/salvar.php?aluno_id={id}&data_id={id}&grupo_id={id}` | Registra a avaliação do aluno. |
 | GET | `/api/aluno/resultados/compilar.php?aluno_id={id}&data_id={id}` | Resultados permitidos ao aluno. |
+| GET | `/api/aluno/resultados/compilar-geral.php?aluno_id={id}&seminario_id={id}` | C-32: ranking geral do seminário, sem notas individuais. |
 
 Endpoints adicionais devem seguir exatamente o mesmo padrão de pasta, nome e método.
 
@@ -966,4 +968,5 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-049 | PR-03: `listar_cursos_professor` e `listar_disciplinas_professor` filtram pela propriedade do professor autenticado (cursos que tenham disciplinas suas; disciplinas com `professor_id` igual ao da sessão). | O formulário de seminário só oferece cursos/disciplinas que o professor realmente leciona; a identidade continua vinda da sessão, nunca da query string. |
 | DP-050 | PR-07: a validação de datas considera inválida apenas a duplicata exata (mesma data e mesmo horário). "Data diferente com mesmo horário" e "mesma data com horário diferente" são válidos. | Atende ao texto original sem bloquear agendas legítimas; a regra vale para criação e edição, no backend e no frontend. |
 | DP-051 | PR-12: a exclusividade de grupo vale para o **mesmo seminário**, em qualquer data. Backend (`validar_alunos_outras_datas_seminario`), trigger de `grupo_alunos` e UI (`vinculados.php`) aplicam a mesma regra. | Um aluno não participa de duas datas do mesmo seminário, mas pode participar de seminários diferentes; a UI desabilita o aluno com o motivo antes do envio. |
+| DP-052 | C-32: o ranking geral agrega as datas **concluídas** pela média aritmética das médias gerais de cada grupo; o ranking por data é preservado em `porData`. | Evita inventar uma nova fórmula de nota e mantém a comparação entre sessões auditável; o compilador oficial continua sendo a única fonte de cálculo. |
 

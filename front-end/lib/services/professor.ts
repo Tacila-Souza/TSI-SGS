@@ -276,4 +276,15 @@ export const professorService = {
     )
     return dados(resposta)
   },
+
+  /** C-32: ranking geral do seminário (média das médias das datas concluídas). */
+  async compilarResultadosGerais(
+    professorId: number,
+    seminarioId: number | string,
+  ): Promise<ResultadoDTO> {
+    const resposta = await api.get<ResultadoDTO>(
+      `/api/professor/resultados/compilar-geral.php?professor_id=${professorId}&seminario_id=${toApiId(seminarioId)}`,
+    )
+    return dados(resposta)
+  },
 }
