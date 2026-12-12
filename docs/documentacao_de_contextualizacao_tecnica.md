@@ -415,6 +415,7 @@ Todos os endpoints abaixo exigem `?professor_id={id}`.
 | PUT | `/api/professor/seminarios/editar.php?professor_id={id}&id={id}` | Edita dados gerais do seminário. |
 | DELETE | `/api/professor/seminarios/excluir.php?professor_id={id}&id={id}` | Exclui seminário. |
 | GET | `/api/professor/grupos/listar.php?professor_id={id}&data_id={id}` | Lista grupos da sessão. |
+| GET | `/api/professor/grupos/vinculados.php?professor_id={id}&data_id={id}` | PR-12: lista alunos já vinculados a grupos de outras datas do mesmo seminário. |
 | POST | `/api/professor/grupos/cadastrar.php?professor_id={id}&data_id={id}` | Cria grupo e alunos. |
 | PUT | `/api/professor/grupos/editar.php?professor_id={id}&id={id}` | Edita grupo e alunos. |
 | DELETE | `/api/professor/grupos/excluir.php?professor_id={id}&id={id}` | Exclui grupo. |
@@ -964,4 +965,5 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-046 | `01_schema_ddl.sql` e `03_seeds_dml.sql` consolida autenticação e apresentações; `database/dev/` mantém apenas o caminho de migração para bancos antigos. | Um banco novo aplicado na ordem 01→04 já contém as duas entregas e permite o teste final sem scripts adicionais. |
 | DP-049 | PR-03: `listar_cursos_professor` e `listar_disciplinas_professor` filtram pela propriedade do professor autenticado (cursos que tenham disciplinas suas; disciplinas com `professor_id` igual ao da sessão). | O formulário de seminário só oferece cursos/disciplinas que o professor realmente leciona; a identidade continua vinda da sessão, nunca da query string. |
 | DP-050 | PR-07: a validação de datas considera inválida apenas a duplicata exata (mesma data e mesmo horário). "Data diferente com mesmo horário" e "mesma data com horário diferente" são válidos. | Atende ao texto original sem bloquear agendas legítimas; a regra vale para criação e edição, no backend e no frontend. |
+| DP-051 | PR-12: a exclusividade de grupo vale para o **mesmo seminário**, em qualquer data. Backend (`validar_alunos_outras_datas_seminario`), trigger de `grupo_alunos` e UI (`vinculados.php`) aplicam a mesma regra. | Um aluno não participa de duas datas do mesmo seminário, mas pode participar de seminários diferentes; a UI desabilita o aluno com o motivo antes do envio. |
 

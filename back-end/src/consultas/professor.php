@@ -220,6 +220,42 @@ function listar_grupos_sessao(PDO $pdo, int $dataId, int $professorId): array
     return carregar_grupos_sessao($pdo, $dataId);
 }
 
+/**
+ * PR-12: alunos já vinculados a grupos de OUTRAS datas do mesmo seminário.
+ * A data de referência pertence ao professor autenticado.
+ */
+function listar_alunos_vinculados_seminario(
+    PDO $pdo,
+    int $dataId,
+    int $professorId
+): array {
+    validar_propriedade_data($pdo, $dataId, $professorId);
+
+    $stmt = $pdo->prepare(
+        'SELECT ga.aluno_id, g.id AS grupo_id, outra.id AS outra_data_id,
+                outra.data_apresentacao
+         FROM seminario_datas atual
+         INNER JOIN seminarios s ON s.id = atual.seminario_id
+         INNER JOIN seminario_datas outra ON outra.seminario_id = s.id
+         INNER JOIN grupos g ON g.seminario_data_id = outra.id
+         INNER JOIN grupo_alunos ga ON ga.grupo_id = g.id
+         WHERE atual.id = ?
+           AND outra.id <> atual.id
+         ORDER BY outra.data_apresentacao, outra.horario, ga.aluno_id'
+    );
+    $stmt->execute([$dataId]);
+
+    return array_map(
+        static fn (array $linha): array => [
+            'alunoId' => (int) $linha['aluno_id'],
+            'dataId' => (int) $linha['outra_data_id'],
+            'dataSessao' => (string) $linha['data_apresentacao'],
+            'grupoId' => (int) $linha['grupo_id'],
+        ],
+        $stmt->fetchAll()
+    );
+}
+
 function listar_presencas_sessao(PDO $pdo, int $dataId, int $professorId): array
 {
     validar_propriedade_data($pdo, $dataId, $professorId);

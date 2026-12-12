@@ -54,7 +54,7 @@
 
 ## **5\. Regras de negócio**
 
-* **RN-001 \- Exclusividade de Grupo:** Um aluno não pode estar em dois grupos diferentes *na mesma data de apresentação*. Ao abrir o modal de novo grupo, alunos já vinculados a outros grupos daquela data não devem aparecer na lista (ou devem estar desabilitados).  
+* **RN-001 \- Exclusividade de Grupo:** Um aluno não pode estar em dois grupos diferentes *na mesma data de apresentação*. Ao abrir o modal de novo grupo, alunos já vinculados a outros grupos daquela data não devem aparecer na lista (ou devem estar desabilitados). Pela PR-12 (DP-051), a regra foi estendida ao **mesmo seminário**: o aluno também não pode participar de um grupo de outra data desse seminário; grupos de seminários distintos permanecem independentes.  
 
 * **RN-002 \- Desacoplamento de Chamada:** A presença na chamada não afeta a pertinência ao grupo. O aluno pode pertencer ao grupo X, mas receber falta na lista de presença.  
 

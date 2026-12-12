@@ -30,6 +30,52 @@ function validar_alunos_disciplina(PDO $pdo, array $alunoIds, int $disciplinaId)
     }
 }
 
+/**
+ * PR-12: um aluno não pode participar de grupos de duas datas diferentes do
+ * mesmo seminário. A data atual nunca é bloqueada (o próprio grupo em edição
+ * pertence a ela); a validação da mesma data continua a cargo do trigger.
+ */
+function validar_alunos_outras_datas_seminario(
+    PDO $pdo,
+    array $alunoIds,
+    int $dataId,
+    int $seminarioId
+): void {
+    if ($alunoIds === []) {
+        return;
+    }
+
+    $marcadores = implode(',', array_fill(0, count($alunoIds), '?'));
+    $params = array_merge([$seminarioId, $dataId], $alunoIds);
+
+    $stmt = $pdo->prepare(
+        "SELECT ga.aluno_id, sd.data_apresentacao
+         FROM grupo_alunos ga
+         INNER JOIN grupos g ON g.id = ga.grupo_id
+         INNER JOIN seminario_datas sd ON sd.id = g.seminario_data_id
+         WHERE sd.seminario_id = ?
+           AND g.seminario_data_id <> ?
+           AND ga.aluno_id IN ({$marcadores})
+         LIMIT 1"
+    );
+    $stmt->execute($params);
+    $conflito = $stmt->fetch();
+
+    if ($conflito !== false) {
+        throw new HttpErro(
+            'Um ou mais alunos já pertencem a um grupo de outra data deste seminário.',
+            400,
+            [
+                'integrantesIds' => sprintf(
+                    'Aluno %d já está vinculado a um grupo da data %s.',
+                    (int) $conflito['aluno_id'],
+                    (string) $conflito['data_apresentacao']
+                ),
+            ]
+        );
+    }
+}
+
 function criar_grupo(PDO $pdo, int $professorId, int $dataId, array $dados): array
 {
     $data = validar_propriedade_data($pdo, $dataId, $professorId);
@@ -46,6 +92,12 @@ function criar_grupo(PDO $pdo, int $professorId, int $dataId, array $dados): arr
         $pdo,
         $integrantes,
         (int) $seminario['disciplina_id']
+    );
+    validar_alunos_outras_datas_seminario(
+        $pdo,
+        $integrantes,
+        $dataId,
+        (int) $data['seminario_id']
     );
 
     $pdo->beginTransaction();
@@ -133,6 +185,12 @@ function editar_grupo(PDO $pdo, int $professorId, int $grupoId, array $dados): a
         $pdo,
         $integrantes,
         (int) $seminario['disciplina_id']
+    );
+    validar_alunos_outras_datas_seminario(
+        $pdo,
+        $integrantes,
+        (int) $grupo['seminario_data_id'],
+        (int) $data['seminario_id']
     );
 
     $pdo->beginTransaction();
@@ -365,6 +423,12 @@ function sincronizar_grupos(PDO $pdo, int $professorId, int $dataId, array $dado
             $pdo,
             $item['integrantesIds'],
             (int) $seminario['disciplina_id']
+        );
+        validar_alunos_outras_datas_seminario(
+            $pdo,
+            $item['integrantesIds'],
+            $dataId,
+            (int) $seminario['id']
         );
     }
 

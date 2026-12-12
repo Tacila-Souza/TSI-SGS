@@ -52,6 +52,7 @@ const professorId = React.useMemo(() => {
   const [seminario, setSeminario] = React.useState<Seminario | null>(null)
   const [alunos, setAlunos] = React.useState<User[]>([])
   const [presencas, setPresencas] = React.useState<Array<{ alunoId: number; nome: string; presente: boolean }>>([])
+  const [vinculadosOutrasDatas, setVinculadosOutrasDatas] = React.useState<Array<{ alunoId: number; dataId: number; dataSessao: string; grupoId: number }>>([])
   const [carregando, setCarregando] = React.useState(true)
   const [dataSelecionada, setDataSelecionada] = React.useState('')
   const [aba, setAba] = React.useState(searchParams.get('tab') === 'presenca' ? 'presenca' : 'grupos')
@@ -108,6 +109,17 @@ const carregar = React.useCallback(async () => {
       .catch((erro) => toast.error(mensagemErro(erro)))
   }, [professorId, sessao?.id])
 
+  // PR-12: carrega os alunos já vinculados a grupos de outras datas do seminário.
+  React.useEffect(() => {
+    if (!sessao?.id) {
+      setVinculadosOutrasDatas([])
+      return
+    }
+    professorService.listarAlunosVinculados(professorId, sessao.id)
+      .then(setVinculadosOutrasDatas)
+      .catch((erro) => toast.error(mensagemErro(erro)))
+  }, [professorId, sessao?.id])
+
   React.useEffect(() => {
     if (!resultadosDisponiveis || !sessao?.id) {
       setResultado(null)
@@ -133,6 +145,19 @@ const carregar = React.useCallback(async () => {
 
   const presentes = Object.values(sessao.presenca).filter(Boolean).length
   const chamadaCompleta = Object.keys(sessao.presenca).length > 0
+
+  // PR-12: chaveados pelo ID prefixado usado nos checkboxes.
+  const vinculadosPorAluno = new Map<string, {
+    alunoId: number
+    dataId: number
+    dataSessao: string
+    grupoId: number
+  }>(
+    vinculadosOutrasDatas.map((item) => [
+      `u-al-${item.alunoId}`,
+      item,
+    ])
+  )
 
   function abrirCriacaoGrupo() {
     if (resultadosDisponiveis) return
@@ -162,6 +187,16 @@ const carregar = React.useCallback(async () => {
     }
     if (!temaGrupo.trim()) {
       toast.error('Informe o tema do grupo.')
+      return
+    }
+    const conflito = alunosSelecionados.find((alunoId) =>
+      vinculadosPorAluno.has(alunoId)
+    )
+    if (conflito) {
+      const vinculo = vinculadosPorAluno.get(conflito)
+      toast.error(
+        `Este aluno já participa de um grupo da data ${formatarDataCurta(vinculo?.dataSessao ?? '')} neste seminário.`
+      )
       return
     }
     try {
@@ -296,7 +331,7 @@ const carregar = React.useCallback(async () => {
       {resultadosDisponiveis && <TabsContent value="resultados"><div className="mb-4"><h2 className="text-lg font-semibold">Resultados — {formatarDataCurta(sessao.data)}</h2><p className="text-sm text-muted-foreground">Ranking, médias ponderadas e feedbacks desta sessão.</p></div>{resultado ? <ResultadoView resultado={resultado} /> : <p className="text-sm text-muted-foreground">Carregando resultados…</p>}</TabsContent>}
     </Tabs>
 
-    <Dialog open={dialogGrupoAberto} onOpenChange={setDialogGrupoAberto}><DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{grupoEmEdicao ? 'Editar grupo' : 'Criar grupo'}</DialogTitle><DialogDescription>Defina o tema e atribua os participantes da disciplina.</DialogDescription></DialogHeader><div className="flex flex-col gap-5"><div className="flex flex-col gap-2"><Label htmlFor="tema-grupo">Tema</Label><Input id="tema-grupo" value={temaGrupo} onChange={(event) => setTemaGrupo(event.target.value)} placeholder="Informe o tema do grupo" /></div><fieldset className="flex min-w-0 flex-col gap-2"><legend className="mb-1 text-sm font-medium">Participantes</legend><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={buscaAluno} onChange={(event) => setBuscaAluno(event.target.value)} placeholder="Pesquise pelo nome ou matrícula" aria-label="Pesquise pelo nome ou matrícula" className="pl-9" /></div><div className="max-h-[48vh] overflow-auto rounded-lg border p-3">{gruposFiltrados.map((aluno) => <label key={aluno.id} className="flex cursor-pointer items-center gap-3 rounded-md py-2 text-sm hover:bg-muted/60"><Checkbox checked={alunosSelecionados.includes(aluno.id)} onCheckedChange={(checked) => setAlunosSelecionados((selecionados) => checked === true ? [...new Set([...selecionados, aluno.id])] : selecionados.filter((alunoId) => alunoId !== aluno.id))} /><span className="min-w-0 flex-1 truncate">{aluno.nome}</span><span className="text-xs text-muted-foreground">{aluno.registro}</span></label>)}{gruposFiltrados.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</p>}</div></fieldset></div><DialogFooter><DialogCloseButton onClick={() => setDialogGrupoAberto(false)} /> <Button onClick={criarGrupo}>{grupoEmEdicao ? 'Salvar alterações' : 'Criar grupo'}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={dialogGrupoAberto} onOpenChange={setDialogGrupoAberto}><DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{grupoEmEdicao ? 'Editar grupo' : 'Criar grupo'}</DialogTitle><DialogDescription>Defina o tema e atribua os participantes da disciplina.</DialogDescription></DialogHeader><div className="flex flex-col gap-5"><div className="flex flex-col gap-2"><Label htmlFor="tema-grupo">Tema</Label><Input id="tema-grupo" value={temaGrupo} onChange={(event) => setTemaGrupo(event.target.value)} placeholder="Informe o tema do grupo" /></div><fieldset className="flex min-w-0 flex-col gap-2"><legend className="mb-1 text-sm font-medium">Participantes</legend><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={buscaAluno} onChange={(event) => setBuscaAluno(event.target.value)} placeholder="Pesquise pelo nome ou matrícula" aria-label="Pesquise pelo nome ou matrícula" className="pl-9" /></div><div className="max-h-[48vh] overflow-auto rounded-lg border p-3">{gruposFiltrados.map((aluno) => <label key={aluno.id} className={`flex items-center gap-3 rounded-md py-2 text-sm ${vinculadosPorAluno.has(aluno.id) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted/60'}`}><Checkbox checked={alunosSelecionados.includes(aluno.id)} disabled={vinculadosPorAluno.has(aluno.id) && !alunosSelecionados.includes(aluno.id)} onCheckedChange={(checked) => { if (vinculadosPorAluno.has(aluno.id) && !alunosSelecionados.includes(aluno.id)) return; setAlunosSelecionados((selecionados) => checked === true ? [...new Set([...selecionados, aluno.id])] : selecionados.filter((alunoId) => alunoId !== aluno.id)) }} /><span className="min-w-0 flex-1 truncate">{aluno.nome}{vinculadosPorAluno.has(aluno.id) && <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">Já está em grupo da data {formatarDataCurta(vinculadosPorAluno.get(aluno.id)?.dataSessao ?? '')} neste seminário</span>}</span><span className="text-xs text-muted-foreground">{aluno.registro}</span></label>)}{gruposFiltrados.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</p>}</div></fieldset></div><DialogFooter><DialogCloseButton onClick={() => setDialogGrupoAberto(false)} /> <Button onClick={criarGrupo}>{grupoEmEdicao ? 'Salvar alterações' : 'Criar grupo'}</Button></DialogFooter></DialogContent></Dialog>
 
     <Dialog open={showStartAlert} onOpenChange={setShowStartAlert}><DialogContent><DialogHeader><DialogTitle>Não é possível iniciar a apresentação</DialogTitle><DialogDescription>{!sessao.grupos.length && !chamadaCompleta ? 'Forme ao menos um grupo e registre e salve a chamada desta data antes de iniciar.' : !sessao.grupos.length ? 'Forme ao menos um grupo para esta data antes de iniciar.' : 'Registre e salve a chamada desta data antes de iniciar a apresentação.'}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setShowStartAlert(false)}>Fechar</Button>{sessao.grupos.length > 0 && !chamadaCompleta && <Button onClick={irParaChamada}>Registrar chamada</Button>}</DialogFooter></DialogContent></Dialog>
 
