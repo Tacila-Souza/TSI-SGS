@@ -1,6 +1,8 @@
 > **Status:** especificação funcional de referência.
 > **Leia antes:** `docs/README.md`, `docs/documentacao_de_contextualizacao_tecnica.md` e `docs/contrato_api_frontend.md`.
 > **Fonte de verdade:** schema oficial em `/database`; catálogo de endpoints na seção 6.3; contrato JSON no documento de contrato. Os blocos SQL deste arquivo são ilustrativos e não devem ser copiados.
+>
+> **DP-058:** não existe coluna `status` em `alunos` nem em `usuarios` no schema oficial. As seções abaixo que descrevem `status`/exclusão lógica são legado do documento original e **não** estão implementadas: o endpoint `DELETE .../excluir.php` e o botão de exclusão foram removidos.
 
 # **ESPECIFICAÇÃO TÉCNICA: GERENCIAMENTO DE ALUNOS**
 
