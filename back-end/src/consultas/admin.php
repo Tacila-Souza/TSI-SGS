@@ -97,7 +97,7 @@ function turmas_por_professores(PDO $pdo, array $ids): array
 }
 
 // ==========================================
-// LISTAR ALUNOS ATIVOS
+// LISTAR ALUNOS
 // ==========================================
 
 function listar_alunos(PDO $pdo, string $busca): array
@@ -112,7 +112,7 @@ function listar_alunos(PDO $pdo, string $busca): array
             FROM alunos a
             INNER JOIN usuarios u
                 ON u.id = a.usuario_id
-            WHERE u.status = 'ativo'";
+            WHERE 1 = 1";
 
     $params = [];
 
@@ -152,7 +152,7 @@ function listar_alunos(PDO $pdo, string $busca): array
 }
 
 // ==========================================
-// LISTAR PROFESSORES ATIVOS
+// LISTAR PROFESSORES
 // ==========================================
 
 function listar_professores(PDO $pdo, string $busca): array
@@ -165,7 +165,7 @@ function listar_professores(PDO $pdo, string $busca): array
             FROM professores p
             INNER JOIN usuarios u
                 ON u.id = p.usuario_id
-            WHERE u.status = 'ativo'";
+            WHERE 1 = 1";
 
     $params = [];
 
@@ -218,7 +218,7 @@ function listar_administradores(PDO $pdo, string $busca): array
             FROM administradores ad
             INNER JOIN usuarios u
                 ON u.id = ad.usuario_id
-            WHERE u.status = 'ativo'";
+            WHERE 1 = 1";
 
     $params = [];
 

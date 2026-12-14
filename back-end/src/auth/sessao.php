@@ -148,16 +148,15 @@ function consumir_autorizacao_temporaria(
         $_SESSION['autorizacao_temporaria']
     );
 
-    // Impede o uso de tokens gerados antes
-    // da inativação da conta.
+    // Confere que o usuário da autorização temporária
+    // continua existindo na base.
 
     global $pdo;
 
     $stmt = $pdo->prepare(
-        "SELECT id
+        'SELECT id
          FROM usuarios
-         WHERE id = ?
-         AND status = 'ativo'"
+         WHERE id = ?'
     );
 
     $stmt->execute([$usuarioId]);

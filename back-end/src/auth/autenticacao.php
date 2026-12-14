@@ -78,8 +78,7 @@ function validar_identidade_institucional(
     $stmt = $pdo->prepare(
         "SELECT *
          FROM usuarios
-         WHERE email = ?
-         AND status = 'ativo'"
+         WHERE email = ?"
     );
 
     $stmt->execute([$email]);
@@ -153,8 +152,7 @@ function verificar_credenciais(
     $stmt = $pdo->prepare(
         "SELECT *
          FROM usuarios
-         WHERE email = ?
-         AND status = 'ativo'"
+         WHERE email = ?"
     );
 
     $stmt->execute([$email]);
@@ -236,8 +234,7 @@ function atualizar_senha(
             "UPDATE usuarios
              SET senha_hash = ?,
                  primeiro_acesso = FALSE
-             WHERE id = ?
-             AND status = 'ativo'"
+             WHERE id = ?"
         );
 
     } else {
@@ -245,8 +242,7 @@ function atualizar_senha(
         $stmt = $pdo->prepare(
             "UPDATE usuarios
              SET senha_hash = ?
-             WHERE id = ?
-             AND status = 'ativo'"
+             WHERE id = ?"
         );
     }
 
@@ -326,17 +322,16 @@ function criar_usuario_perfil(
 
     try {
 
-        // Toda nova conta começa ativa.
+        // Toda nova conta começa com primeiro acesso pendente.
 
         $stmt = $pdo->prepare(
-            "INSERT INTO usuarios (
+            'INSERT INTO usuarios (
                 email,
                 senha_hash,
                 tipo_usuario,
-                primeiro_acesso,
-                status
+                primeiro_acesso
              )
-             VALUES (?, ?, ?, TRUE, 'ativo')"
+             VALUES (?, ?, ?, TRUE)'
         );
 
         $stmt->execute([

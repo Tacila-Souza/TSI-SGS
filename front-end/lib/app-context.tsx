@@ -51,10 +51,6 @@ interface AppContextValue {
     patch: Partial<User>
   ) => Promise<void>
 
-  removeUsuario: (
-    id: string
-  ) => Promise<void>
-
   addSeminario: (
     s: Omit<Seminario, 'id'>
   ) => string
@@ -364,48 +360,6 @@ export function AppProvider({
         toast.error(mensagemErro(erro))
         throw erro
       }
-    },
-    [usuarios]
-  )
-
-  // ==========================================
-  // EXCLUIR ALUNO OU PROFESSOR
-  // ==========================================
-
-  const removeUsuario = React.useCallback(
-    async (id: string) => {
-
-      const usuario = usuarios.find(
-        (item) => item.id === id
-      )
-
-      if (!usuario) {
-        throw new Error('Usuário não encontrado.')
-      }
-
-      if (usuario.role === 'aluno') {
-
-        await adminService.excluirAluno(id)
-
-      } else if (usuario.role === 'professor') {
-
-        await adminService.excluirProfessor(id)
-
-      } else {
-
-        throw new Error(
-          'Não é permitido excluir este tipo de usuário.'
-        )
-
-      }
-
-      // Atualiza a listagem somente após sucesso da API.
-
-      setUsuarios((anterior) =>
-        anterior.filter(
-          (item) => item.id !== id
-        )
-      )
     },
     [usuarios]
   )
@@ -973,7 +927,6 @@ export function AppProvider({
 
     addUsuario,
     updateUsuario,
-    removeUsuario,
 
     addSeminario,
     updateSeminario,

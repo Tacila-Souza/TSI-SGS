@@ -38,17 +38,6 @@ import {
 } from '@/components/ui/dialog'
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -87,11 +76,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-
-// Habilitar somente após concluir a integração
-// do status com a autenticação e as listagens.
-
-const EXCLUSAO_HABILITADA = true
 
 interface Props {
   role: Extract<
@@ -176,7 +160,6 @@ export function UserManager({ role }: Props) {
     carregandoUsuarios,
     addUsuario,
     updateUsuario,
-    removeUsuario,
   } = useApp()
 
   const [busca, setBusca] =
@@ -196,23 +179,9 @@ export function UserManager({ role }: Props) {
   const [salvando, setSalvando] =
     React.useState(false)
 
-  // ==========================================
-  // ESTADOS DA EXCLUSÃO
-  // ==========================================
-
-  const [
-    usuarioParaExcluir,
-    setUsuarioParaExcluir,
-  ] = React.useState<User | null>(null)
-
-  const [excluindo, setExcluindo] =
-    React.useState(false)
-
   const proximoId = React.useRef(1)
 
   const bloqueio = React.useRef(false)
-
-  const bloqueioExclusao = React.useRef(false)
 
   const c = copy[role]
 
@@ -498,59 +467,6 @@ export function UserManager({ role }: Props) {
     }
   }
 
-  // ==========================================
-  // CONFIRMAR EXCLUSÃO
-  // ==========================================
-
-  async function confirmarExclusao() {
-
-    if (
-      !EXCLUSAO_HABILITADA ||
-      !usuarioParaExcluir ||
-      bloqueioExclusao.current
-    ) {
-      return
-    }
-
-    bloqueioExclusao.current = true
-
-    setExcluindo(true)
-
-    try {
-
-      await removeUsuario(
-        usuarioParaExcluir.id
-      )
-
-      const nomePerfil =
-        c.singular.charAt(0).toUpperCase() +
-        c.singular.slice(1)
-
-      toast.success(
-        `${nomePerfil} removido com sucesso.`
-      )
-
-      setUsuarioParaExcluir(null)
-
-    } catch (erro) {
-
-      toast.error(
-
-        erro instanceof Error
-
-          ? erro.message
-
-          : 'Não foi possível excluir o usuário.'
-      )
-
-    } finally {
-
-      bloqueioExclusao.current = false
-
-      setExcluindo(false)
-    }
-  }
-
   return (
     <>
 
@@ -802,34 +718,6 @@ export function UserManager({ role }: Props) {
                                 Editar
 
                               </DropdownMenuItem>
-
-                              {/* BOTÃO EXCLUIR */}
-
-                              {role !== 'coordenador' && (
-
-                                <DropdownMenuItem
-
-                                  disabled={
-                                    !EXCLUSAO_HABILITADA ||
-                                    excluindo
-                                  }
-
-                                  className="text-destructive focus:text-destructive"
-
-                                  onClick={() =>
-                                    setUsuarioParaExcluir(
-                                      usuario
-                                    )
-                                  }
-                                >
-
-                                  <Trash2 />
-
-                                  Excluir
-
-                                </DropdownMenuItem>
-
-                              )}
 
                             </DropdownMenuGroup>
 
@@ -1226,84 +1114,6 @@ export function UserManager({ role }: Props) {
         </DialogContent>
 
       </Dialog>
-
-      {/* MODAL DE CONFIRMAÇÃO DA EXCLUSÃO */}
-
-      <AlertDialog
-
-        open={usuarioParaExcluir !== null}
-
-        onOpenChange={(open) => {
-
-          if (
-            !open &&
-            !bloqueioExclusao.current
-          ) {
-
-            setUsuarioParaExcluir(null)
-          }
-        }}
-      >
-
-        <AlertDialogContent>
-
-          <AlertDialogHeader>
-
-            <AlertDialogTitle>
-
-              Excluir {usuarioParaExcluir?.nome}?
-
-            </AlertDialogTitle>
-
-            <AlertDialogDescription>
-
-              Tem certeza de que deseja excluir este
-              {` ${c.singular}`}?
-
-              O usuário será inativado, mas seu
-              histórico acadêmico será preservado.
-
-            </AlertDialogDescription>
-
-          </AlertDialogHeader>
-
-          <AlertDialogFooter>
-
-            <AlertDialogCancel
-              disabled={excluindo}
-            >
-
-              Cancelar
-
-            </AlertDialogCancel>
-
-            <AlertDialogAction
-
-              variant="destructive"
-
-              disabled={
-                excluindo ||
-                !EXCLUSAO_HABILITADA
-              }
-
-              onClick={confirmarExclusao}
-            >
-
-              <Trash2 data-icon="inline-start" />
-
-              {excluindo
-
-                ? 'Excluindo…'
-
-                : 'Excluir'}
-
-            </AlertDialogAction>
-
-          </AlertDialogFooter>
-
-        </AlertDialogContent>
-
-      </AlertDialog>
 
     </>
   )
