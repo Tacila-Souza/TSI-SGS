@@ -2,8 +2,9 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CalendarPlus, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/lib/app-context'
 import { professorService, toApiId } from '@/lib/services'
@@ -451,6 +452,15 @@ export default function NovoSeminarioPage() {
             : 'Configure o curso, a disciplina, as datas e os critérios de avaliação.'
         }
       >
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link href="/professor/seminarios" />}
+        >
+          <ArrowLeft data-icon="inline-start" />
+          Voltar
+        </Button>
+
         <Button
           type="submit"
           form="form-seminario"

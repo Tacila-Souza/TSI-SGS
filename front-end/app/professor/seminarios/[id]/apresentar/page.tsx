@@ -3,14 +3,13 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
 import { formatarDataCurta } from '@/lib/format'
 import { obterSessoesSeminario } from '@/lib/types'
 import type { LiveState, Seminario } from '@/lib/types'
 import { professorService, toApiId } from '@/lib/services'
-import { PageHeader } from '@/components/page-header'
 import { LiveTimer } from '@/components/seminario/live-timer'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -345,14 +344,12 @@ async function concluirSessao() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Apresentação ao vivo"
-        description={`${seminario.titulo} · ${formatarDataCurta(sessao.data)} — ${gruposAvaliados}/${grupos.length} avaliados`}
-      >
+      <div className="flex items-center">
         <Button variant="outline" nativeButton={false} render={<Link href={`/professor/seminarios/${id}?data=${encodeURIComponent(sessao.data)}`} />}>
+          <ArrowLeft data-icon="inline-start" />
           Voltar ao seminário
         </Button>
-      </PageHeader>
+      </div>
 
 {sessaoFinalizada && (
   <div
@@ -404,6 +401,18 @@ async function concluirSessao() {
         <div className="flex flex-col gap-6">
           <Card>
             <CardContent className="flex flex-col items-center gap-4 py-8">
+              <div className="flex flex-col items-center gap-1 text-center">
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                  Apresentação ao vivo
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {seminario.titulo}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {formatarDataCurta(sessao.data)} — {gruposAvaliados}/{grupos.length} avaliados
+                </p>
+              </div>
+
               <LiveTimer
                 live={live}
                 pausado={pausado}
@@ -476,7 +485,7 @@ async function concluirSessao() {
                 </div>
               ))}
               {seminario.criterios.filter((criterio) => criterio.tipo === 'individual').map((criterio) => (
-                <fieldset key={criterio.id} className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/[0.03] p-4">
+                <fieldset key={criterio.id} className="-mx-4 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/[0.03] p-4">
                   <legend className="px-2 text-sm font-semibold">{criterio.nome} ({criterio.peso}%) — por integrante</legend>
                   {grupoAtual.integrantes_ids.map((alunoId) => {
                     const chave = `${criterio.id}:u-al-${alunoId}`

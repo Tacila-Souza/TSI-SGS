@@ -370,7 +370,7 @@ export function AppShell({
                   <button
                     type="button"
                     aria-label="Abrir menu do perfil"
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Avatar className="size-8">
                       <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
@@ -495,7 +495,7 @@ export function AppShell({
               </Button>
             )}
 
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-3 pr-2">
               <ThemeToggle />
             </div>
 
@@ -505,7 +505,7 @@ export function AppShell({
                 render={
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex cursor-pointer items-center gap-2 rounded-full p-1 outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <Avatar className="size-8">
                       <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
