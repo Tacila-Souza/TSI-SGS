@@ -28,6 +28,22 @@ function validar_datas_seminario(array $dados): array
             'horario' => campo_hora($item, 'horario'),
         ];
     }
+
+    // PR-07: apenas a duplicata exata é inválida. Data diferente com o mesmo
+    // horário e mesma data com horário diferente são combinações permitidas.
+    $combinacoes = [];
+    foreach ($datas as $data) {
+        $chave = $data['data'] . 'T' . $data['horario'];
+        if (isset($combinacoes[$chave])) {
+            throw new HttpErro(
+                'Não é possível cadastrar duas sessões com a mesma data e o mesmo horário.',
+                400,
+                ['datas' => 'Cada combinação de data e horário deve ser única.']
+            );
+        }
+        $combinacoes[$chave] = true;
+    }
+
     return $datas;
 }
 

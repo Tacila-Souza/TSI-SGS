@@ -62,7 +62,11 @@
 
 * **RN-003 \- Filtro de Disciplinas:** Uma disciplina só pode ser selecionada após a escolha prévia de um curso válido.  
 
-* **RN-004 \- Status Automático (Agendado):** O backend deve gravar o status inicial do registro como `agendado` no banco de dados, no mesmo `INSERT` do cadastro.
+* **RN-004 \- Status Automático (Agendado):** O backend deve gravar o status inicial do registro como `agendado` no banco de dados, no mesmo `INSERT` do cadastro.  
+
+* **RN-005 \- Unicidade da combinação data/horário (PR-07):** Não é permitido cadastrar duas sessões com a **mesma data e o mesmo horário**. As combinações "data diferente com mesmo horário" e "mesma data com horário diferente" são **válidas**. A validação é feita no backend em `validar_datas_seminario()` (criação e edição) e retorna `400` com erro no campo `datas`.  
+
+* **RN-006 \- Apresentação do formulário (PR-05/PR-06):** Os selects de Curso, Disciplina e Tipo dos critérios ocupam a largura inteira da coluna, evitando truncamento de nomes longos. Existem dois botões de envio com o mesmo rótulo ("Criar e agendar seminário" ou "Salvar alterações") e a mesma validação: um no cabeçalho e outro ao final. O botão do cabeçalho usa o atributo `form` porque o cabeçalho está fora do elemento `<form>` (DP-054).  
 
 ## **6\. Banco de dados (Bloco A)**
 

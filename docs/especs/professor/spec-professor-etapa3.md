@@ -49,7 +49,7 @@
 
 * **RN-001 \- Status do Grupo:** Ao salvar as notas de um grupo, a badge lateral deve mudar de "Pendente" para "Avaliado" (e o contador superior 0/3 avaliados deve incrementar). O professor pode re-selecionar um grupo "Avaliado" e editar as notas enquanto a sessão não for encerrada.  
 
-* **RN-002 \- Trava de Encerramento:** O botão "Encerrar apresentação" idealmente deve avisar ou bloquear a conclusão se ainda houver grupos com status "Pendente" naquela data.  
+* **RN-002 \- Trava de Encerramento:** O botão "Encerrar apresentação" idealmente deve avisar ou bloquear a conclusão se ainda houver grupos com status "Pendente" naquela data. Pela PR-04 (DP-053), os rótulos visíveis passam a ser "Finalizar apresentação (grupo)" (encerra apenas o grupo atual) e "Finalizar seminário" (encerra a **data atual**, sem encerrar as demais datas).  
 
 * **RN-003 \- Cálculo da Nota Individual Final:** para cada aluno `s` de um grupo `g`, o backend deve calcular a nota em três etapas:
 
@@ -73,7 +73,9 @@
 
   `M_g = (1 / |G|) × Σ F_s`
 
-* **RN-005 \- Arredondamento e ausência de avaliadores:** o cálculo deve manter a precisão total e arredondar para duas casas decimais apenas na resposta JSON. Se não houver aluno avaliador elegível (`n = 0`), o backend deve usar `P_s = T_s` e sinalizar essa condição na resposta, evitando divisão por zero em turmas com um único grupo.
+* **RN-005 \- Arredondamento e ausência de avaliadores:** o cálculo deve manter a precisão total e arredondar para duas casas decimais apenas na resposta JSON. Se não houver aluno avaliador elegível (`n = 0`), o backend deve usar `P_s = T_s` e sinalizar essa condição na resposta, evitando divisão por zero em turmas com um único grupo.  
+
+* **RN-006 \- Ranking geral entre datas (C-32):** quando o seminário tiver mais de uma data de apresentação, o ranking geral compara os grupos de todas as **datas concluídas**. Para cada grupo `g`, a nota agregada é `R_g = (1 / n) × Σ M_g,d`, onde `M_g,d` é a média geral do grupo na data `d` e `n` é a quantidade de datas concluídas nas quais o grupo foi avaliado. O resultado é ordenado por `R_g` decrescente e arredondado a duas casas no JSON. O ranking por sessão permanece disponível em `porData` e na aba de resultados da data. A visão do aluno contém apenas posição, tema e média — nenhuma nota individual (AL-04/DP-036).  
 
 ## **6\. Banco de dados (Bloco A)**
 

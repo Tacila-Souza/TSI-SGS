@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ResultadoView } from '@/components/seminario/resultado-view'
+import { ResultadoGeralView } from '@/components/seminario/resultado-geral-view'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
@@ -52,6 +53,7 @@ const professorId = React.useMemo(() => {
   const [seminario, setSeminario] = React.useState<Seminario | null>(null)
   const [alunos, setAlunos] = React.useState<User[]>([])
   const [presencas, setPresencas] = React.useState<Array<{ alunoId: number; nome: string; presente: boolean }>>([])
+  const [vinculadosOutrasDatas, setVinculadosOutrasDatas] = React.useState<Array<{ alunoId: number; dataId: number; dataSessao: string; grupoId: number }>>([])
   const [carregando, setCarregando] = React.useState(true)
   const [dataSelecionada, setDataSelecionada] = React.useState('')
   const [aba, setAba] = React.useState(searchParams.get('tab') === 'presenca' ? 'presenca' : 'grupos')
@@ -64,6 +66,7 @@ const professorId = React.useMemo(() => {
   const [alunosSelecionados, setAlunosSelecionados] = React.useState<string[]>([])
   const [presencaLocal, setPresencaLocal] = React.useState<Record<string, boolean>>({})
   const [resultado, setResultado] = React.useState<ResultadoDTO | null>(null)
+  const [resultadoGeral, setResultadoGeral] = React.useState<ResultadoDTO | null>(null)
   const chamadaRef = React.useRef<HTMLDivElement>(null)
   const dadosInicializados = React.useRef(false)
 
@@ -108,6 +111,17 @@ const carregar = React.useCallback(async () => {
       .catch((erro) => toast.error(mensagemErro(erro)))
   }, [professorId, sessao?.id])
 
+  // PR-12: carrega os alunos já vinculados a grupos de outras datas do seminário.
+  React.useEffect(() => {
+    if (!sessao?.id) {
+      setVinculadosOutrasDatas([])
+      return
+    }
+    professorService.listarAlunosVinculados(professorId, sessao.id)
+      .then(setVinculadosOutrasDatas)
+      .catch((erro) => toast.error(mensagemErro(erro)))
+  }, [professorId, sessao?.id])
+
   React.useEffect(() => {
     if (!resultadosDisponiveis || !sessao?.id) {
       setResultado(null)
@@ -117,6 +131,17 @@ const carregar = React.useCallback(async () => {
       .then(setResultado)
       .catch((erro) => toast.error(mensagemErro(erro)))
   }, [professorId, resultadosDisponiveis, sessao?.id])
+
+  // C-32: ranking geral apenas quando há mais de uma data de apresentação.
+  React.useEffect(() => {
+    if (sessoes.length < 2 || !sessoes.some((item) => item.status === 'finalizado')) {
+      setResultadoGeral(null)
+      return
+    }
+    professorService.compilarResultadosGerais(professorId, toApiId(id))
+      .then(setResultadoGeral)
+      .catch((erro) => toast.error(mensagemErro(erro)))
+  }, [professorId, id, sessoes.length, resultadosDisponiveis])
 
   React.useEffect(() => {
     if (!sessao) return
@@ -133,6 +158,19 @@ const carregar = React.useCallback(async () => {
 
   const presentes = Object.values(sessao.presenca).filter(Boolean).length
   const chamadaCompleta = Object.keys(sessao.presenca).length > 0
+
+  // PR-12: chaveados pelo ID prefixado usado nos checkboxes.
+  const vinculadosPorAluno = new Map<string, {
+    alunoId: number
+    dataId: number
+    dataSessao: string
+    grupoId: number
+  }>(
+    vinculadosOutrasDatas.map((item) => [
+      `u-al-${item.alunoId}`,
+      item,
+    ])
+  )
 
   function abrirCriacaoGrupo() {
     if (resultadosDisponiveis) return
@@ -164,6 +202,16 @@ const carregar = React.useCallback(async () => {
       toast.error('Informe o tema do grupo.')
       return
     }
+    const conflito = alunosSelecionados.find((alunoId) =>
+      vinculadosPorAluno.has(alunoId)
+    )
+    if (conflito) {
+      const vinculo = vinculadosPorAluno.get(conflito)
+      toast.error(
+        `Este aluno já participa de um grupo da data ${formatarDataCurta(vinculo?.dataSessao ?? '')} neste seminário.`
+      )
+      return
+    }
     try {
       const payloadIds = alunosSelecionados.map(toApiId)
       if (grupoEmEdicao) {
@@ -183,7 +231,7 @@ const carregar = React.useCallback(async () => {
   async function excluirGrupo(grupoId: string) {
     if (resultadosDisponiveis || !sessao?.id) return
     const grupo = sessao.grupos.find((item) => item.id === grupoId)
-    if (!grupo || !window.confirm(`Deseja excluir ${grupo.nome}? Esta ação não pode ser desfeita.`)) return
+    if (!grupo || !window.confirm(`Deseja excluir o grupo “${grupo.tema}”? Esta ação não pode ser desfeita.`)) return
     try {
       await professorService.excluirGrupo(professorId, grupoId)
       toast.success('Grupo excluído.')
@@ -268,6 +316,11 @@ const carregar = React.useCallback(async () => {
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground text-balance">{seminario.titulo}</h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground text-pretty">{seminario.disciplina} · Professor responsável</p>
+          {seminario.descricao?.trim() ? (
+            <p className="max-w-2xl text-sm leading-relaxed text-foreground text-pretty">{seminario.descricao}</p>
+          ) : (
+            <p className="max-w-2xl text-sm italic text-muted-foreground">Sem descrição cadastrada.</p>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -284,19 +337,19 @@ const carregar = React.useCallback(async () => {
 
     <div className="grid gap-4 md:grid-cols-3">
       <Card><CardHeader><CardTitle className="text-base">Status do seminário</CardTitle></CardHeader><CardContent><StatusBadge status={seminario.status} /></CardContent></Card>
-      <Card><CardHeader><CardTitle className="text-base">Agendamento</CardTitle></CardHeader><CardContent className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4" />{formatarDataCurta(sessao.data)} às {sessao.horario ?? seminario.horario}</CardContent></Card>
+      <Card><CardHeader><CardTitle className="text-base">Agendamento</CardTitle></CardHeader><CardContent className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4" />{formatarDataCurta(sessao.data)} às {sessao.horario ?? seminario.horario} · {seminario.tempoApresentacaoMin} min por apresentação</CardContent></Card>
       <Card><CardHeader><CardTitle className="text-base">Presença desta data</CardTitle></CardHeader><CardContent className="flex items-center gap-2 text-sm text-muted-foreground"><Users className="size-4" />{presentes}/{alunos.length} confirmados</CardContent></Card>
     </div>
 
     <Tabs value={aba} onValueChange={setAba} className="flex flex-col gap-4">
       <TabsList className={`grid w-full ${resultadosDisponiveis ? 'grid-cols-4' : 'grid-cols-3'}`}><TabsTrigger value="grupos" className="text-foreground">Grupos</TabsTrigger><TabsTrigger value="presenca" className="text-foreground">Presença</TabsTrigger><TabsTrigger value="criterios" className="text-foreground">Critérios</TabsTrigger>{resultadosDisponiveis && <TabsTrigger value="resultados" className="text-foreground">Resultados</TabsTrigger>}</TabsList>
-      <TabsContent value="grupos"><Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-col gap-2"><CardTitle>Grupos de apresentação — {formatarDataCurta(sessao.data)}</CardTitle>{resultadosDisponiveis && <Badge variant="secondary" className="w-fit">Edição bloqueada: avaliações desta data encerradas</Badge>}</div>{!resultadosDisponiveis && <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={sortearOrdemDaSessao} disabled={sessao.grupos.length < 2}><Shuffle data-icon="inline-start" />Sortear Ordem de Apresentação</Button><Button type="button" size="sm" onClick={abrirCriacaoGrupo}>Adicionar grupo</Button></div>}</div></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">{sessao.grupos.map((grupo) => <div key={grupo.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><span className="font-medium">{grupo.nome}</span><Badge variant="secondary">{grupo.ordem || '—'}º a apresentar</Badge></div>{!resultadosDisponiveis && <div className="flex gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => abrirEdicaoGrupo(grupo.id)}><Pencil data-icon="inline-start" />Editar</Button><Button type="button" variant="ghost" size="icon" aria-label={`Excluir ${grupo.nome}`} onClick={() => excluirGrupo(grupo.id)}><Trash2 /></Button></div>}</div><p className="mt-2 text-sm text-muted-foreground">{grupo.tema}</p><div className="mt-3 flex flex-col gap-1"><span className="text-xs font-medium text-muted-foreground">Integrantes ({grupo.integrantesIds.length})</span><p className="text-sm leading-relaxed">{grupo.integrantesIds.map((alunoId) => alunos.find((aluno) => aluno.id === alunoId)?.nome ?? 'Aluno não encontrado').join(', ') || 'Nenhum integrante vinculado.'}</p></div></div>)}{sessao.grupos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum grupo definido para esta data.</p>}</CardContent></Card></TabsContent>
-      <TabsContent value="presenca"><div ref={chamadaRef}><Card><CardHeader><CardTitle>Chamada — {formatarDataCurta(sessao.data)}</CardTitle><p className="text-sm text-muted-foreground">A presença é registrada separadamente para cada data.</p></CardHeader><CardContent className="flex flex-col gap-3">{alunos.map((aluno) => <label key={aluno.id} className="flex items-center gap-3 rounded-lg border p-3"><Checkbox checked={presencaLocal[aluno.id] === true} onCheckedChange={(checked) => setPresencaLocal((atual) => ({ ...atual, [aluno.id]: checked === true }))} /><span className="text-sm font-medium">{aluno.nome}</span><span className="ml-auto text-xs text-muted-foreground">{aluno.registro}</span></label>)}{alunos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum aluno vinculado à disciplina.</p>}<div className="flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle2 className="size-4" />{Object.values(presencaLocal).filter(Boolean).length} presença(s) marcada(s)</div><p className="text-sm text-muted-foreground">Marque presença ou falta para cada aluno e salve a chamada antes de iniciar.</p><Button disabled={Object.values(presencaLocal).filter(Boolean).length < 1} onClick={salvarChamada}>{chamadaCompleta ? 'Chamada salva' : 'Salvar chamada'}</Button></CardContent></Card></div></TabsContent>
+      <TabsContent value="grupos"><Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-col gap-2"><CardTitle>Grupos de apresentação — {formatarDataCurta(sessao.data)}</CardTitle>{resultadosDisponiveis && <Badge variant="secondary" className="w-fit">Edição bloqueada: avaliações desta data encerradas</Badge>}</div>{!resultadosDisponiveis && <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={sortearOrdemDaSessao} disabled={sessao.grupos.length < 2}><Shuffle data-icon="inline-start" />Sortear Ordem de Apresentação</Button><Button type="button" size="sm" onClick={abrirCriacaoGrupo}>Adicionar grupo</Button></div>}</div></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">{sessao.grupos.map((grupo) => <div key={grupo.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{grupo.tema || 'Sem tema informado'}</span><Badge variant="secondary">Ordem de apresentação: {grupo.ordem || '—'}º</Badge></div>{!resultadosDisponiveis && <div className="flex gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => abrirEdicaoGrupo(grupo.id)}><Pencil data-icon="inline-start" />Editar</Button><Button type="button" variant="ghost" size="icon" aria-label={`Excluir grupo de tema ${grupo.tema}`} onClick={() => excluirGrupo(grupo.id)}><Trash2 /></Button></div>}</div><div className="mt-3 flex flex-col gap-1"><span className="text-xs font-medium text-muted-foreground">Integrantes ({grupo.integrantesIds.length})</span><p className="text-sm leading-relaxed">{grupo.integrantesIds.map((alunoId) => alunos.find((aluno) => aluno.id === alunoId)?.nome ?? 'Aluno não encontrado').join(', ') || 'Nenhum integrante vinculado.'}</p></div></div>)}{sessao.grupos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum grupo definido para esta data.</p>}</CardContent></Card></TabsContent>
+      <TabsContent value="presenca"><div ref={chamadaRef}><Card><CardHeader><CardTitle>Chamada — {formatarDataCurta(sessao.data)}</CardTitle><p className="text-sm text-muted-foreground">A presença é registrada separadamente para cada data.</p></CardHeader><CardContent className="flex flex-col gap-3">{alunos.map((aluno) => <label key={aluno.id} className="flex items-center gap-3 rounded-lg border p-3"><Checkbox checked={presencaLocal[aluno.id] === true} onCheckedChange={(checked) => setPresencaLocal((atual) => ({ ...atual, [aluno.id]: checked === true }))} /><span className="text-sm font-medium">{aluno.nome}</span><span className="ml-auto text-xs text-muted-foreground">{aluno.registro}</span></label>)}{alunos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum aluno vinculado à disciplina.</p>}<Button type="button" variant="ghost" size="sm" className="self-start" disabled={Object.values(presencaLocal).every((value) => value !== true)} onClick={() => setPresencaLocal({})}>Limpar seleção</Button><div className="flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle2 className="size-4" />{Object.values(presencaLocal).filter(Boolean).length} presença(s) marcada(s)</div><p className="text-sm text-muted-foreground">Marque presença ou falta para cada aluno e salve a chamada antes de iniciar.</p><Button disabled={Object.values(presencaLocal).filter(Boolean).length < 1} onClick={salvarChamada}>{chamadaCompleta ? 'Chamada salva' : 'Salvar chamada'}</Button></CardContent></Card></div></TabsContent>
       <TabsContent value="criterios"><Card><CardHeader><CardTitle>Critérios de avaliação</CardTitle></CardHeader><CardContent className="grid gap-3">{seminario.criterios.map((criterio) => <div key={criterio.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{criterio.nome}</span><div className="flex items-center gap-2"><Badge variant="outline">{criterio.tipo === 'individual' ? 'Individualmente' : 'Em Grupo'}</Badge><Badge>{criterio.peso}%</Badge></div></div></div>)}</CardContent></Card></TabsContent>
-      {resultadosDisponiveis && <TabsContent value="resultados"><div className="mb-4"><h2 className="text-lg font-semibold">Resultados — {formatarDataCurta(sessao.data)}</h2><p className="text-sm text-muted-foreground">Ranking, médias ponderadas e feedbacks desta sessão.</p></div>{resultado ? <ResultadoView resultado={resultado} /> : <p className="text-sm text-muted-foreground">Carregando resultados…</p>}</TabsContent>}
+      {resultadosDisponiveis && <TabsContent value="resultados"><div className="mb-4"><h2 className="text-lg font-semibold">Resultados — {formatarDataCurta(sessao.data)}</h2><p className="text-sm text-muted-foreground">Ranking, médias ponderadas e feedbacks desta sessão.</p></div>{resultadoGeral && <section className="mb-6 flex flex-col gap-3"><div><h3 className="text-lg font-semibold">Ranking geral do seminário</h3><p className="text-sm text-muted-foreground">Média das médias gerais dos grupos nas datas concluídas.</p></div><ResultadoGeralView resultado={resultadoGeral} /></section>}{resultado ? <ResultadoView resultado={resultado} /> : <p className="text-sm text-muted-foreground">Carregando resultados…</p>}</TabsContent>}
     </Tabs>
 
-    <Dialog open={dialogGrupoAberto} onOpenChange={setDialogGrupoAberto}><DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{grupoEmEdicao ? 'Editar grupo' : 'Criar grupo'}</DialogTitle><DialogDescription>Defina o tema e atribua os participantes da disciplina.</DialogDescription></DialogHeader><div className="flex flex-col gap-5"><div className="flex flex-col gap-2"><Label htmlFor="tema-grupo">Tema</Label><Input id="tema-grupo" value={temaGrupo} onChange={(event) => setTemaGrupo(event.target.value)} placeholder="Informe o tema do grupo" /></div><fieldset className="flex min-w-0 flex-col gap-2"><legend className="mb-1 text-sm font-medium">Participantes</legend><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={buscaAluno} onChange={(event) => setBuscaAluno(event.target.value)} placeholder="Pesquise pelo nome ou matrícula" aria-label="Pesquise pelo nome ou matrícula" className="pl-9" /></div><div className="max-h-[48vh] overflow-auto rounded-lg border p-3">{gruposFiltrados.map((aluno) => <label key={aluno.id} className="flex cursor-pointer items-center gap-3 rounded-md py-2 text-sm hover:bg-muted/60"><Checkbox checked={alunosSelecionados.includes(aluno.id)} onCheckedChange={(checked) => setAlunosSelecionados((selecionados) => checked === true ? [...new Set([...selecionados, aluno.id])] : selecionados.filter((alunoId) => alunoId !== aluno.id))} /><span className="min-w-0 flex-1 truncate">{aluno.nome}</span><span className="text-xs text-muted-foreground">{aluno.registro}</span></label>)}{gruposFiltrados.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</p>}</div></fieldset></div><DialogFooter><DialogCloseButton onClick={() => setDialogGrupoAberto(false)} /> <Button onClick={criarGrupo}>{grupoEmEdicao ? 'Salvar alterações' : 'Criar grupo'}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={dialogGrupoAberto} onOpenChange={setDialogGrupoAberto}><DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{grupoEmEdicao ? 'Editar grupo' : 'Criar grupo'}</DialogTitle><DialogDescription>Defina o tema e atribua os participantes da disciplina.</DialogDescription></DialogHeader><div className="flex flex-col gap-5"><div className="flex flex-col gap-2"><Label htmlFor="tema-grupo">Tema</Label><Input id="tema-grupo" value={temaGrupo} onChange={(event) => setTemaGrupo(event.target.value)} placeholder="Informe o tema do grupo" /></div><fieldset className="flex min-w-0 flex-col gap-2"><legend className="mb-1 text-sm font-medium">Participantes</legend><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={buscaAluno} onChange={(event) => setBuscaAluno(event.target.value)} placeholder="Pesquise pelo nome ou matrícula" aria-label="Pesquise pelo nome ou matrícula" className="pl-9" /></div><div className="max-h-[48vh] overflow-auto rounded-lg border p-3">{gruposFiltrados.map((aluno) => <label key={aluno.id} className={`flex items-center gap-3 rounded-md py-2 text-sm ${vinculadosPorAluno.has(aluno.id) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted/60'}`}><Checkbox aria-disabled={vinculadosPorAluno.has(aluno.id)} checked={alunosSelecionados.includes(aluno.id)} disabled={vinculadosPorAluno.has(aluno.id) && !alunosSelecionados.includes(aluno.id)} onCheckedChange={(checked) => { if (vinculadosPorAluno.has(aluno.id) && !alunosSelecionados.includes(aluno.id)) return; setAlunosSelecionados((selecionados) => checked === true ? [...new Set([...selecionados, aluno.id])] : selecionados.filter((alunoId) => alunoId !== aluno.id)) }} /><span className="min-w-0 flex-1 truncate">{aluno.nome}{vinculadosPorAluno.has(aluno.id) && <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">Já está em grupo da data {formatarDataCurta(vinculadosPorAluno.get(aluno.id)?.dataSessao ?? '')} neste seminário</span>}</span><span className="text-xs text-muted-foreground">{aluno.registro}</span></label>)}{gruposFiltrados.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</p>}</div><Button type="button" variant="ghost" size="sm" className="self-start" disabled={alunosSelecionados.length === 0} onClick={() => setAlunosSelecionados([])}>Limpar seleção</Button></fieldset></div><DialogFooter><DialogCloseButton onClick={() => setDialogGrupoAberto(false)} /> <Button onClick={criarGrupo}>{grupoEmEdicao ? 'Salvar alterações' : 'Criar grupo'}</Button></DialogFooter></DialogContent></Dialog>
 
     <Dialog open={showStartAlert} onOpenChange={setShowStartAlert}><DialogContent><DialogHeader><DialogTitle>Não é possível iniciar a apresentação</DialogTitle><DialogDescription>{!sessao.grupos.length && !chamadaCompleta ? 'Forme ao menos um grupo e registre e salve a chamada desta data antes de iniciar.' : !sessao.grupos.length ? 'Forme ao menos um grupo para esta data antes de iniciar.' : 'Registre e salve a chamada desta data antes de iniciar a apresentação.'}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setShowStartAlert(false)}>Fechar</Button>{sessao.grupos.length > 0 && !chamadaCompleta && <Button onClick={irParaChamada}>Registrar chamada</Button>}</DialogFooter></DialogContent></Dialog>
 

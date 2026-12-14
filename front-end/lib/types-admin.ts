@@ -46,6 +46,21 @@ export interface ResultadoDTO {
   seminarioId: number
   dataId: number
   dataSessao: string
+  /** C-32: true quando o DTO agrega todas as datas concluídas do seminário. */
+  agregado?: boolean
+  /** C-32: rankings resumidos de cada sessão concluída. */
+  porData?: Array<{
+    dataId: number
+    dataSessao: string
+    horario: string
+    ranking: Array<{
+      posicao: number
+      grupoId: number
+      grupoNome: string
+      tema: string
+      mediaGeral: number
+    }>
+  }>
   semAvaliadores: boolean
   pesoProfessor?: number
   pesoAlunos?: number

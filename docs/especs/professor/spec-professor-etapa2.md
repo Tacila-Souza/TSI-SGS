@@ -54,7 +54,7 @@
 
 ## **5\. Regras de negócio**
 
-* **RN-001 \- Exclusividade de Grupo:** Um aluno não pode estar em dois grupos diferentes *na mesma data de apresentação*. Ao abrir o modal de novo grupo, alunos já vinculados a outros grupos daquela data não devem aparecer na lista (ou devem estar desabilitados).  
+* **RN-001 \- Exclusividade de Grupo:** Um aluno não pode estar em dois grupos diferentes *na mesma data de apresentação*. Ao abrir o modal de novo grupo, alunos já vinculados a outros grupos daquela data não devem aparecer na lista (ou devem estar desabilitados). Pela PR-12 (DP-051), a regra foi estendida ao **mesmo seminário**: o aluno também não pode participar de um grupo de outra data desse seminário; grupos de seminários distintos permanecem independentes.  
 
 * **RN-002 \- Desacoplamento de Chamada:** A presença na chamada não afeta a pertinência ao grupo. O aluno pode pertencer ao grupo X, mas receber falta na lista de presença.  
 
@@ -62,7 +62,9 @@
 
 * **RN-004 \- Mudança de Status:** Ao concluir o registro do primeiro grupo ou ao salvar a primeira chamada, o status do seminário passa para agendado.  
 
-* **RN-005 \- Elegibilidade para avaliação por pares:** o aluno só pode avaliar se estiver em `presencas` com `presente = 1` para o `seminario_data_id` atual. Se não estiver, o acesso é bloqueado. O aluno também não pode avaliar o próprio grupo: se ele pertence ao `grupo_id` que está com status "em apresentação", a avaliação é bloqueada por conflito de interesse.
+* **RN-005 \- Elegibilidade para avaliação por pares:** o aluno só pode avaliar se estiver em `presencas` com `presente = 1` para o `seminario_data_id` atual. Se não estiver, o acesso é bloqueado. O aluno também não pode avaliar o próprio grupo: se ele pertence ao `grupo_id` que está com status "em apresentação", a avaliação é bloqueada por conflito de interesse.  
+
+* **RN-006 \- Visualização do seminário cadastrado (PR-08/PR-09/PR-10):** a página de detalhe exibe a descrição cadastrada (com texto explícito quando vazia), a minutagem por apresentação junto ao agendamento e, no cartão de grupo, usa o **tema** como identificação principal e o badge "Ordem de apresentação: Nº" ("—" quando não houver ordem). O campo `nome` sintético continua na API para a tela ao vivo (DP-055).  
 
 ## **6\. Banco de dados (Bloco A)**
 

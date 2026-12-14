@@ -1,4 +1,4 @@
-// Tipos de domínio do protótipo "The Seven".
+// Tipos de domínio do protótipo "SGS".
 // Baseados nas User Stories e na Visão do Produto anexadas.
 
 export type Role = 'coordenador' | 'professor' | 'aluno'

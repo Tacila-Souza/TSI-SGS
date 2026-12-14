@@ -258,7 +258,7 @@ As pastas oficiais do projeto são:
 | Pasta | Conteúdo |
 | ----- | -------- |
 | `/docs/` | Documentação técnica, especificações e padrões de código. |
-| `/database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql` e `03_seeds_dml.sql`. |
+| `/database/` | Scripts SQL oficiais: `01_schema_ddl.sql`, `02_trigger_exclusividade.sql`, `03_seeds_dml.sql` e o seed ampliado opcional `05_seeds_ampliados.sql`. |
 | `/back-end/` | API PHP. |
 | `/front-end/` | Aplicação Next.js/React. |
 
@@ -415,6 +415,7 @@ Todos os endpoints abaixo exigem `?professor_id={id}`.
 | PUT | `/api/professor/seminarios/editar.php?professor_id={id}&id={id}` | Edita dados gerais do seminário. |
 | DELETE | `/api/professor/seminarios/excluir.php?professor_id={id}&id={id}` | Exclui seminário. |
 | GET | `/api/professor/grupos/listar.php?professor_id={id}&data_id={id}` | Lista grupos da sessão. |
+| GET | `/api/professor/grupos/vinculados.php?professor_id={id}&data_id={id}` | PR-12: lista alunos já vinculados a grupos de outras datas do mesmo seminário. |
 | POST | `/api/professor/grupos/cadastrar.php?professor_id={id}&data_id={id}` | Cria grupo e alunos. |
 | PUT | `/api/professor/grupos/editar.php?professor_id={id}&id={id}` | Edita grupo e alunos. |
 | DELETE | `/api/professor/grupos/excluir.php?professor_id={id}&id={id}` | Exclui grupo. |
@@ -429,6 +430,7 @@ Todos os endpoints abaixo exigem `?professor_id={id}`.
 | POST | `/api/professor/apresentacao/salvar-avaliacao.php?professor_id={id}&data_id={id}&grupo_id={id}` | Salva notas e feedback, com transação. |
 | POST | `/api/professor/apresentacao/encerrar.php?professor_id={id}&data_id={id}` | Conclui a sessão (grava `encerrado_em`) e recalcula o status do seminário; exige todos os grupos encerrados. |
 | GET | `/api/professor/resultados/compilar.php?professor_id={id}&data_id={id}` | Compila ranking e detalhamento. |
+| GET | `/api/professor/resultados/compilar-geral.php?professor_id={id}&seminario_id={id}` | C-32: ranking geral do seminário com média das médias das datas concluídas. |
 
 **Aluno**
 
@@ -442,6 +444,7 @@ Todos os endpoints abaixo exigem `?aluno_id={id}`.
 | GET | `/api/aluno/avaliacoes/formulario.php?aluno_id={id}&data_id={id}` | Rubrica e grupos com avaliação liberada. |
 | POST | `/api/aluno/avaliacoes/salvar.php?aluno_id={id}&data_id={id}&grupo_id={id}` | Registra a avaliação do aluno. |
 | GET | `/api/aluno/resultados/compilar.php?aluno_id={id}&data_id={id}` | Resultados permitidos ao aluno. |
+| GET | `/api/aluno/resultados/compilar-geral.php?aluno_id={id}&seminario_id={id}` | C-32: ranking geral do seminário, sem notas individuais. |
 
 Endpoints adicionais devem seguir exatamente o mesmo padrão de pasta, nome e método.
 
@@ -962,4 +965,16 @@ Este documento constitui a referência técnica geral do projeto e deverá ser u
 | DP-047 | `exigir_identidade()` substitui `professor_id`/`aluno_id` da query string pelo ID do perfil da sessão autenticada. | Permite testar os três perfis em sessões diferentes sem vazamento de escopo entre eles. |
 | DP-048 | O aviso de boas-vindas é controlado por `usuarios.boas_vindas_vista` e aparece apenas uma vez; o conteúdo permanece em Perfil. | Evita repetição para usuários familiarizados, sem perder o acesso às informações. |
 | DP-046 | `01_schema_ddl.sql` e `03_seeds_dml.sql` consolida autenticação e apresentações; `database/dev/` mantém apenas o caminho de migração para bancos antigos. | Um banco novo aplicado na ordem 01→04 já contém as duas entregas e permite o teste final sem scripts adicionais. |
+| DP-049 | PR-03: `listar_cursos_professor` e `listar_disciplinas_professor` filtram pela propriedade do professor autenticado (cursos que tenham disciplinas suas; disciplinas com `professor_id` igual ao da sessão). | O formulário de seminário só oferece cursos/disciplinas que o professor realmente leciona; a identidade continua vinda da sessão, nunca da query string. |
+| DP-050 | PR-07: a validação de datas considera inválida apenas a duplicata exata (mesma data e mesmo horário). "Data diferente com mesmo horário" e "mesma data com horário diferente" são válidos. | Atende ao texto original sem bloquear agendas legítimas; a regra vale para criação e edição, no backend e no frontend. |
+| DP-051 | PR-12: a exclusividade de grupo vale para o **mesmo seminário**, em qualquer data. Backend (`validar_alunos_outras_datas_seminario`), trigger de `grupo_alunos` e UI (`vinculados.php`) aplicam a mesma regra. | Um aluno não participa de duas datas do mesmo seminário, mas pode participar de seminários diferentes; a UI desabilita o aluno com o motivo antes do envio. |
+| DP-052 | C-32: o ranking geral agrega as datas **concluídas** pela média aritmética das médias gerais de cada grupo; o ranking por data é preservado em `porData`. | Evita inventar uma nova fórmula de nota e mantém a comparação entre sessões auditável; o compilador oficial continua sendo a única fonte de cálculo. |
+| DP-053 | PR-04: os controles da tela ao vivo passam a usar "Finalizar apresentação (grupo)" e "Finalizar seminário", mas o comportamento não muda — o segundo encerra a data atual. | Texto mais claro sobre o escopo de cada ação, sem alterar o fluxo de encerramento nem o cálculo de resultados. |
+| DP-054 | PR-05/PR-06: `w-full` é aplicado apenas aos triggers de curso/disciplina/tipo do formulário, não ao componente global `SelectTrigger`; o botão de envio no topo usa `form="form-seminario"` porque `PageHeader` fica fora do `<form>`. | Nomes longos não são truncados sem afetar outros selects, e os dois botões submetem exatamente o mesmo formulário com o mesmo rótulo e validação. |
+| DP-055 | PR-08/PR-09/PR-10: a visualização do professor mostra descrição (com estado vazio explícito), minutagem por apresentação no agendamento e usa o tema como identificação do cartão de grupo, com badge "Ordem de apresentação: Nº". | O nome sintético "Grupo N" deixa de ser a identidade principal na visualização; a API continua devolvendo `nome` para compatibilidade com a tela ao vivo. |
+| DP-056 | C-35: o bloco "Ranking completo" começa expandido e pode ser recolhido por um botão com `aria-expanded`/`aria-controls` em professor e aluno. | Preserva o comportamento atual e permite recolher o bloco em páginas com vários seminários, sem nova dependência de UI. |
+| DP-057 | C-36: `database/05_seeds_ampliados.sql` é um seed **opcional** aplicado após 01–03, com IDs altos explícitos, 30 alunos, 6 professores, 10 disciplinas e 8 seminários. Respeita PR-07 e PR-12 e reutiliza o esquema de autenticação centralizada. | Testes de volume e de agregação entre datas não dependem de dados mockados nem exigem reconstruir o banco. |
+| DP-058 | Não existe atributo `status` em `usuarios` nesta etapa: o merge de admin (PR #39) introduziu filtros de conta ativa e exclusão lógica apoiados apenas em `database/dev/08_status_usuarios.sql`, fora do DDL oficial. Essas dependências foram removidas; os endpoints e o botão de exclusão de alunos/professores foram retirados até que o schema seja oficialmente alterado. | A autenticação, os ajustes de aluno e as melhorias de admin continuam funcionando em banco criado pelos scripts oficiais 01→03, sem exigir script de desenvolvimento inválido no MySQL 8. |
+| DP-059 | O login exige a escolha explícita do nível de acesso (`coordenador`, `professor` ou `aluno`), enviado como `perfil` no corpo da requisição. O backend compara o nível selecionado com `usuarios.tipo_usuario` e devolve `401` com mensagem específica quando as credenciais pertencem a outro nível. | Bloqueia login cruzado nos três perfis sem alterar a identidade da sessão, que continua sendo lida do banco. |
+| DP-060 | O cronômetro da tela ao vivo do professor passa a avançar localmente entre as consultas de estado e oferece pausa/retomada apenas nessa tela. O backend continua calculando `remainingSec` a partir de `iniciado_em`; não há coluna de pausa no schema oficial. | Corrige a atualização segundo a segundo sem mudar o cálculo oficial nem o que o aluno recebe; pausar é uma ação local do professor. |
 

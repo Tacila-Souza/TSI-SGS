@@ -117,6 +117,30 @@ export const professorService = {
     return dados(resposta).map(mapGrupo)
   },
 
+  /**
+   * PR-12: alunos já vinculados a grupos de outras datas do mesmo seminário.
+   * Usado para desabilitar esses alunos antes de tentar salvar o grupo.
+   */
+  async listarAlunosVinculados(
+    professorId: number,
+    dataId: number,
+  ): Promise<Array<{
+    alunoId: number
+    dataId: number
+    dataSessao: string
+    grupoId: number
+  }>> {
+    const resposta = await api.get<Array<{
+      alunoId: number
+      dataId: number
+      dataSessao: string
+      grupoId: number
+    }>>(
+      `/api/professor/grupos/vinculados.php?professor_id=${professorId}&data_id=${dataId}`,
+    )
+    return dados(resposta)
+  },
+
   async criarGrupo(
     professorId: number,
     dataId: number,
@@ -249,6 +273,17 @@ export const professorService = {
   async compilarResultados(professorId: number, dataId: number) {
     const resposta = await api.get<ResultadoDTO>(
       `/api/professor/resultados/compilar.php?professor_id=${professorId}&data_id=${dataId}`,
+    )
+    return dados(resposta)
+  },
+
+  /** C-32: ranking geral do seminário (média das médias das datas concluídas). */
+  async compilarResultadosGerais(
+    professorId: number,
+    seminarioId: number | string,
+  ): Promise<ResultadoDTO> {
+    const resposta = await api.get<ResultadoDTO>(
+      `/api/professor/resultados/compilar-geral.php?professor_id=${professorId}&seminario_id=${toApiId(seminarioId)}`,
     )
     return dados(resposta)
   },

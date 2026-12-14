@@ -1,10 +1,12 @@
 'use client'
 
-import { Medal, Trophy, Users } from 'lucide-react'
+import * as React from 'react'
+import { ChevronDown, ChevronUp, Medal, Trophy, Users } from 'lucide-react'
 import { useApp } from '@/lib/app-context'
 import type { ResultadoDTO } from '@/lib/types-admin'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 
@@ -81,6 +83,9 @@ export function ResultadoView({
   resultado: ResultadoDTO
   pesoProfessor?: number
 }) {
+  // C-35: o ranking completo começa aberto e pode ser recolhido em ambos os perfis.
+  const [rankingAberto, setRankingAberto] = React.useState(true)
+  const rankingId = React.useId()
   const top3 = resultado.ranking.slice(0, 3)
   const pesoProfessor = resultado.pesoProfessor ?? pesoProfessorSeminario
   const pesoAlunos = pesoProfessor != null ? 1 - pesoProfessor : null
@@ -115,8 +120,22 @@ export function ResultadoView({
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Ranking completo</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">Ranking completo</CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={rankingAberto}
+            aria-controls={rankingId}
+            onClick={() => setRankingAberto((aberto) => !aberto)}
+          >
+            {rankingAberto ? <ChevronUp /> : <ChevronDown />}
+            {rankingAberto ? 'Recolher ranking' : 'Expandir ranking'}
+          </Button>
+        </CardHeader>
+        {rankingAberto && (
+        <CardContent id={rankingId} className="flex flex-col gap-4">
           {resultado.ranking.map((grupo) => (
             <div key={grupo.grupoId} className="flex flex-col gap-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,6 +217,7 @@ export function ResultadoView({
             </div>
           ))}
         </CardContent>
+        )}
       </Card>
     </div>
   )

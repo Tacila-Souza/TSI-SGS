@@ -241,6 +241,17 @@ function CamposDisciplina({
               </p>
             )}
           </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            disabled={salvando || !form.professorId}
+            onClick={() => atualizar({ professorId: '' })}
+          >
+            Limpar seleção
+          </Button>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -293,6 +304,17 @@ function CamposDisciplina({
               </p>
             )}
           </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            disabled={salvando || form.alunoIds.length === 0}
+            onClick={() => atualizar({ alunoIds: [] })}
+          >
+            Limpar seleção
+          </Button>
 
           <span className="text-xs text-muted-foreground">
             {form.alunoIds.length} aluno(s) selecionado(s)

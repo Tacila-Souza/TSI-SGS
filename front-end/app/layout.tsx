@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const sora = Sora({ subsets: ['latin'], variable: '--font-display' })
 
 export const metadata: Metadata = {
-  title: 'The Seven — Avaliação de Seminários',
+  title: 'SGS — Avaliação de Seminários',
   description:
     'Plataforma acadêmica para organização e avaliação de seminários presenciais: critérios, grupos, cronômetro ao vivo e avaliação por pares.',
   generator: 'v0.app',

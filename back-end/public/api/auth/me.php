@@ -6,9 +6,9 @@ require dirname(__DIR__, 3) . '/src/bootstrap.php';
 
 exigir_metodo('GET');
 
-// Verifica a sessão e o status do usuário.
+// Verifica a sessão do usuário autenticado.
 
-$usuario = usuario_autenticado_ativo($pdo);
+$usuario = usuario_autenticado($pdo);
 
 responder_sucesso(
     serializar_usuario_autenticado(

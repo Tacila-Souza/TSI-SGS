@@ -57,7 +57,13 @@ export default function ApresentarSeminarioPage() {
   const [showFinish, setShowFinish] = React.useState(false)
   const [showAttendanceAlert, setShowAttendanceAlert] = React.useState(false)
   const [erroCarregamento, setErroCarregamento] = React.useState('')
+  const [restanteLocal, setRestanteLocal] = React.useState<number | null>(null)
+  const [pausado, setPausado] = React.useState(false)
+  const ancora = React.useRef<{ valor: number; em: number } | null>(null)
+  const pausadoRef = React.useRef(false)
   const inicializado = React.useRef(false)
+
+  pausadoRef.current = pausado
 
   const sessoes = seminario ? obterSessoesSeminario(seminario) : []
   const sessao = sessoes.find((item) => item.data === dataSessao) ?? sessoes[0]
@@ -67,6 +73,40 @@ export default function ApresentarSeminarioPage() {
     dataId ?? null,
     { tipo: 'professor', id: professorId },
   )
+
+  // O backend fornece o tempo restante a cada consulta; entre consultas o
+  // cronômetro avança localmente segundo a segundo para não "pular" de 5 em 5.
+  React.useEffect(() => {
+    if (pausado || estado?.remainingSec == null) return
+    ancora.current = { valor: estado.remainingSec, em: Date.now() }
+    setRestanteLocal(estado.remainingSec)
+  }, [estado?.remainingSec, pausado])
+
+  React.useEffect(() => {
+    const intervalo = window.setInterval(() => {
+      if (pausadoRef.current || !ancora.current) return
+      const decorrido = Math.floor(
+        (Date.now() - ancora.current.em) / 1000
+      )
+      setRestanteLocal(
+        Math.max(0, ancora.current.valor - decorrido)
+      )
+    }, 250)
+
+    return () => window.clearInterval(intervalo)
+  }, [])
+
+  function pausar() {
+    setPausado(true)
+  }
+
+  function retomar() {
+    ancora.current = {
+      valor: restanteLocal ?? estado?.remainingSec ?? 0,
+      em: Date.now(),
+    }
+    setPausado(false)
+  }
 
 const carregar = React.useCallback(async () => {
   setCarregando(true)
@@ -142,11 +182,11 @@ React.useEffect(() => {
         ? `g-${estado.grupoAtual.id}`
         : grupoAtual ? `g-${grupoAtual.id}` : null,
       status,
-      running: status === 'em_andamento' && (estado?.remainingSec ?? 0) > 0,
+      running: status === 'em_andamento' && (restanteLocal ?? estado?.remainingSec ?? 0) > 0,
       durationSec: duracao,
-      remainingSec: estado?.remainingSec ?? duracao,
+      remainingSec: restanteLocal ?? estado?.remainingSec ?? duracao,
     }
-  }, [estado, grupoAtual, id, seminario?.tempoApresentacaoMin])
+  }, [estado, grupoAtual, id, restanteLocal, seminario?.tempoApresentacaoMin])
 
   React.useEffect(() => {
     if (!grupoAtual) return
@@ -366,6 +406,9 @@ async function concluirSessao() {
             <CardContent className="flex flex-col items-center gap-4 py-8">
               <LiveTimer
                 live={live}
+                pausado={pausado}
+                onPause={pausar}
+                onResume={retomar}
                 canStart={grupos.length > 0 && Boolean(dataId)}
                 onStart={() => {
                   if (!chamadaRealizada) {
@@ -382,16 +425,16 @@ async function concluirSessao() {
               )}
               <div className="flex w-full max-w-xl flex-col items-center gap-3">
                 <p className="rounded-md border bg-muted/50 px-4 py-3 text-center text-sm text-muted-foreground">
-                  Você pode clicar em “Editar Avaliação” em qualquer grupo acima para ajustar notas antes de finalizar esta data.
+                  Você pode clicar em “Editar Avaliação” em qualquer grupo acima para ajustar notas antes de finalizar o seminário.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {grupoAtual && live.status === 'em_andamento' && estado?.grupoAtual?.id === grupoAtual.id && (
                     <Button variant="outline" onClick={() => void encerrarGrupo()}>
-                      Encerrar apresentação do grupo
+                      Finalizar apresentação (grupo)
                     </Button>
                   )}
                   {todosAvaliados ? (
-                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar essa data</Button>
+                    <Button onClick={concluirSessao}><Trophy data-icon="inline-start" />Finalizar seminário</Button>
                   ) : null}
                 </div>
               </div>

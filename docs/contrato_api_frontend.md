@@ -312,6 +312,24 @@ O frontend chama de “Turma” o que o banco chama de “Disciplina”. Este DT
 | `ordem` | number | `ordem_apresentacao` | Se nulo, usar a posição na lista. |
 | `status` | string | `grupos.status` | Campo extra; a UI atual não usa. |
 
+#### 7.6.1. `AlunoVinculadoDTO` (PR-12)
+
+```json
+{
+  "alunoId": 1,
+  "dataId": 4,
+  "dataSessao": "2026-11-24",
+  "grupoId": 2
+}
+```
+
+| Campo | Tipo | Origem | Observação |
+| --- | --- | --- | --- |
+| `alunoId` | number | `grupo_alunos.aluno_id` | Aluno já vinculado a um grupo de outra data. |
+| `dataId` | number | `seminario_datas.id` | Data onde o aluno já está vinculado. |
+| `dataSessao` | string | `seminario_datas.data_apresentacao` | `YYYY-MM-DD`. |
+| `grupoId` | number | `grupos.id` | Grupo que já contém o aluno. |
+
 ### 7.7. `SeminarioSessaoDTO`
 
 ```json
@@ -488,6 +506,19 @@ No perfil aluno, o endpoint complementa o DTO do domínio com `pesoProfessor`, `
 | `notasProfessorPorCriterio` | array (opcional) | Par `criterioId`/`nota` na ordem de `criterios`; critério individual usa a média entre os integrantes. `nota` é `null` quando não há nota do professor. Quando ausente, a UI mostra "—" para cada critério. |
 | `notasParesPorCriterio` | array (opcional) | Mesmo formato, com a média das notas dos colegas por critério. No endpoint do aluno, o array é vazio nos grupos dos quais ele não participa (DP-036). |
 | `feedbacks` | array | Feedbacks coletados, de `professor` e de `par`, com `tipo`, `avaliadorId` e `avaliadorNome`; a UI separa os dois tipos. Respeita a privacidade do aluno (DP-036). |
+
+#### 7.10.1. Visão agregada (C-32)
+
+`GET /api/{professor,aluno}/resultados/compilar-geral.php?seminario_id={id}` devolve o mesmo envelope com um `ResultadoDTO` onde:
+
+- `agregado` é `true`;
+- `dataId` é `0` e `dataSessao` é vazia (o DTO não representa uma sessão);
+- `ranking[].mediaGeral` é a média aritmética das médias gerais do grupo nas datas **concluídas** (RN-006/DP-052);
+- `ranking[].integrantes` é vazio, `notaProfessor`/`notaAlunos` são `0` e `feedbacks` é vazio — a visão agregada é somente ranking;
+- `porData` traz `{ dataId, dataSessao, horario, ranking: [{ posicao, grupoId, grupoNome, tema, mediaGeral }] }` para cada data concluída;
+- no perfil aluno, `validar_matricula_seminario` autoriza a consulta e nenhuma nota individual é devolvida.
+
+Consumidor: `ResultadoGeralView` (professor: `/professor/seminarios/{id}`; aluno: `/aluno/resultados`), exibido somente quando há mais de uma data de apresentação.
 
 ### 7.11. `ApresentacaoDTO`
 
@@ -783,7 +814,7 @@ Regras:
 - `NEXT_PUBLIC_API_BASE_URL` define a URL base do servidor (`http://localhost:8000`, sem `/api`). O service concatena o caminho completo do endpoint, que já inclui `/api/...`; não fixar URLs nos componentes.
 - `api.ts` desembrulha o envelope e lança um erro tipado quando `sucesso === false`.
 - `mappers.ts` converte IDs numéricos em prefixados e vice-versa.
-- Os selects de curso/disciplina do formulário de seminário usam `professorService.listarCursos` e `listarDisciplinas`, que consomem diretamente o banco; a propriedade do professor é validada no cadastro/edição do seminário (DP-027).
+- Os selects de curso/disciplina do formulário de seminário usam `professorService.listarCursos` e `listarDisciplinas`, que consomem diretamente o banco. Desde a PR-03 (DP-049) os dois endpoints retornam apenas cursos com disciplinas do professor autenticado e disciplinas lecionadas por ele; a propriedade continua sendo validada no cadastro/edição do seminário.
 - Componentes chamam o `AppProvider` ou funções de serviço; não chamam `fetch` diretamente.
 
 ### 9.2. `AppProvider`
@@ -809,10 +840,12 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | --- | --- | --- | --- |
 | `/api/admin/{alunos,professores,administradores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
 | `/api/auth/login.php`, `me.php`, `logout.php`, `usuarios.php`, `boas-vindas/visto.php` | POST/GET | `UsuarioDTO`, `UsuarioDTO[]` ou `{ primeiroAcesso, email, token }` | `auth.ts` → login, hidratação, logout e lista de usuários |
+| Corpo de `POST /api/auth/login.php` | POST | `{ email: string, senha: string, perfil: "coordenador" \| "professor" \| "aluno" }` | Nível escolhido na tela; credenciais de outro nível retornam `401` com "Credenciais inválidas para o nível de acesso selecionado." (DP-059) |
 | `/api/auth/primeiro-acesso/{validar,salvar}.php`, `/api/auth/recuperacao/{validar,redefinir}.php` | POST | `{ token }` / `{ primeiroAcessoConcluido }` / `{ senhaRedefinida }` | `auth.ts` → primeiro acesso e recuperação |
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |
+| `/api/professor/grupos/vinculados.php?professor_id={id}&data_id={id}` | GET | `AlunoVinculadoDTO[]` | `professor.listarAlunosVinculados` → desabilita alunos já em outra data do mesmo seminário (PR-12) |
 | `/api/professor/grupos/excluir.php` | DELETE | `{ "id": number }` | `professor.ts` → aba de grupos |
 | `/api/professor/presencas/{listar,salvar}.php` | GET/POST | `[{ alunoId: number, nome: string, presente: boolean }]` | `professor.ts` → aba de chamada |
 | `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `iniciadoEm`, `encerradoEm`, `grupos[].liberadoEm` e `grupos[].integrantes` | `professor.ts` → `/professor/seminarios/[id]/apresentar` |
@@ -820,10 +853,12 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | `/api/professor/apresentacao/encerrar-grupo.php` | POST | `{ grupoId, dataId, status: "avaliado", liberadoEm }` | `professor.ts` → tela ao vivo |
 | `/api/professor/apresentacao/encerrar.php` | POST | `{ dataId, status: "finalizado", gruposPendentes }` | `professor.ts` → tela ao vivo |
 | `/api/professor/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) | `professor.ts` → `ResultadoView` |
+| `/api/professor/resultados/compilar-geral.php` | GET | `ResultadoDTO` agregado (7.10.1) | `professor.ts` → `ResultadoGeralView` |
 | `/api/aluno/seminarios/{listar,detalhes}.php` | GET | `SeminarioDTO` / `SeminarioDTO[]` | `aluno.ts` → dashboard, listagem e detalhes |
 | `/api/aluno/apresentacao/estado.php` | GET | `EstadoApresentacaoDTO` (mesmo formato do endpoint do professor) | `aluno.ts` → `useEstadoAoVivo` (polling) |
 | `/api/aluno/avaliacoes/{formulario,salvar}.php` | GET/POST | `FormularioAvaliacaoAlunoDTO` (7.12), com `grupos[].integrantes` opcional para os critérios individuais | `aluno.ts` → `/aluno/seminarios/[id]/ao-vivo` |
 | `/api/aluno/resultados/compilar.php` | GET | `ResultadoDTO` (7.10) com critérios, notas do professor por critério e privacidade (DP-036) | `aluno.ts` → detalhes e `/aluno/resultados` |
+| `/api/aluno/resultados/compilar-geral.php` | GET | `ResultadoDTO` agregado (7.10.1), sem notas individuais | `aluno.ts` → `ResultadoGeralView` em `/aluno/resultados` |
 
 Regras de manutenção:
 

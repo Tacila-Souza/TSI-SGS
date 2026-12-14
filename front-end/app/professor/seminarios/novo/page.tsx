@@ -41,7 +41,7 @@ type CriterioForm = {
   key: string
   id?: number
   nome: string
-  peso: number
+  peso: number | ''
   tipo: CriterioTipo
 }
 
@@ -274,29 +274,31 @@ export default function NovoSeminarioPage() {
     tipo: 'professor' | 'pares',
     valor: string
   ) {
+    // Remove zeros à esquerda sem apagar um campo vazio.
+    const limpo = valor.replace(/^0+(?=\d)/, '')
     const peso = Math.max(
       0,
-      Math.min(100, Number(valor))
+      Math.min(100, Number(limpo))
     )
 
     if (tipo === 'professor') {
       setPesoProfessor(
-        valor === '' ? '' : String(peso)
+        limpo === '' ? '' : String(peso)
       )
 
       if (
-        valor !== '' &&
+        limpo !== '' &&
         Number.isFinite(peso)
       ) {
         setPesoPares(String(100 - peso))
       }
     } else {
       setPesoPares(
-        valor === '' ? '' : String(peso)
+        limpo === '' ? '' : String(peso)
       )
 
       if (
-        valor !== '' &&
+        limpo !== '' &&
         Number.isFinite(peso)
       ) {
         setPesoProfessor(String(100 - peso))
@@ -318,17 +320,39 @@ export default function NovoSeminarioPage() {
   }
 
   async function salvar() {
-    const datasValidas = datas
-      .filter((item) => item.data)
+    // PR-07: somente a duplicata exata (data + horário) é inválida.
+    // A mesma data com horários diferentes e o mesmo horário em datas
+    // diferentes são combinações permitidas.
+    const datasPreenchidas = datas.filter(
+      (item) => item.data && item.horario
+    )
+    const combinacoesUnicas = new Set(
+      datasPreenchidas.map(
+        (item) => `${item.data}T${item.horario}`
+      )
+    )
+
+    if (
+      combinacoesUnicas.size !== datasPreenchidas.length
+    ) {
+      toast.error(
+        'Não é possível cadastrar duas sessões com a mesma data e o mesmo horário.'
+      )
+      return
+    }
+
+    const datasValidas = datasPreenchidas
       .filter(
         (item, index, all) =>
           all.findIndex(
             (candidate) =>
-              candidate.data === item.data
+              candidate.data === item.data &&
+              candidate.horario === item.horario
           ) === index
       )
       .sort((a, b) =>
-        a.data.localeCompare(b.data)
+        a.data.localeCompare(b.data) ||
+        a.horario.localeCompare(b.horario)
       )
 
     if (
@@ -338,7 +362,7 @@ export default function NovoSeminarioPage() {
       totalPeso !== 100 ||
       totalComposicao !== 100 ||
       criterios.some(
-        (item) => !item.nome.trim()
+        (item) => !item.nome.trim() || item.peso === ''
       )
     ) {
       toast.error(
@@ -405,6 +429,14 @@ export default function NovoSeminarioPage() {
     }
   }
 
+  // PR-06: o rótulo e a condição de envio são compartilhados pelos botões
+  // do topo e do fim do formulário.
+  const podeSalvar =
+    totalPeso === 100 && totalComposicao === 100
+  const rotuloEnvio = editId
+    ? 'Salvar alterações'
+    : 'Criar e agendar seminário'
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -418,9 +450,19 @@ export default function NovoSeminarioPage() {
             ? 'Atualize os dados e salve as alterações do seminário.'
             : 'Configure o curso, a disciplina, as datas e os critérios de avaliação.'
         }
-      />
+      >
+        <Button
+          type="submit"
+          form="form-seminario"
+          disabled={!podeSalvar}
+        >
+          <CalendarPlus data-icon="inline-start" />
+          {rotuloEnvio}
+        </Button>
+      </PageHeader>
 
       <form
+        id="form-seminario"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -450,6 +492,7 @@ export default function NovoSeminarioPage() {
 
                 <Input
                   id="titulo"
+                  className="w-full"
                   required
                   aria-required="true"
                   value={titulo}
@@ -467,6 +510,7 @@ export default function NovoSeminarioPage() {
 
                 <Textarea
                   id="descricao"
+                  className="w-full"
                   value={descricao}
                   onChange={(event) =>
                     setDescricao(event.target.value)
@@ -489,7 +533,7 @@ export default function NovoSeminarioPage() {
                     setTurmaId('')
                   }}
                 >
-                  <SelectTrigger aria-required="true">
+                  <SelectTrigger aria-required="true" className="w-full">
                     <SelectValue
                       placeholder={
                         carregando
@@ -529,6 +573,7 @@ export default function NovoSeminarioPage() {
                 >
                   <SelectTrigger
                     aria-required="true"
+                    className="w-full"
                     disabled={
                       !cursoId ||
                       disciplinas.length === 0
@@ -591,7 +636,7 @@ export default function NovoSeminarioPage() {
 
             <CardContent className="flex flex-col gap-3">
               <p className="text-sm text-muted-foreground">
-                Adicione pelo menos uma data; cada sessão pode ter seu próprio horário.
+                Adicione pelo menos uma data; cada sessão pode ter seu próprio horário. Não é permitido repetir a mesma data com o mesmo horário — datas diferentes podem usar o mesmo horário e a mesma data pode ter horários diferentes.
               </p>
 
               {datas.map((sessao, index) => (
@@ -871,22 +916,26 @@ export default function NovoSeminarioPage() {
                         min="0"
                         max="100"
                         value={criterio.peso}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const limpo = event.target.value.replace(
+                            /^0+(?=\d)/,
+                            ''
+                          )
                           atualizarCriterio(
                             criterio.key,
                             {
-                              peso: Math.max(
-                                0,
-                                Math.min(
-                                  100,
-                                  Number(
-                                    event.target.value
-                                  )
-                                )
-                              ),
+                              peso: limpo === ''
+                                ? ''
+                                : Math.max(
+                                    0,
+                                    Math.min(
+                                      100,
+                                      Number(limpo)
+                                    )
+                                  ),
                             }
                           )
-                        }
+                        }}
                         aria-invalid={
                           totalPeso > 100
                         }
@@ -909,7 +958,7 @@ export default function NovoSeminarioPage() {
                           )
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
 
@@ -951,16 +1000,12 @@ export default function NovoSeminarioPage() {
 
             <Button
               type="submit"
-              disabled={
-                totalPeso !== 100 ||
-                totalComposicao !== 100
-              }
+              form="form-seminario"
+              disabled={!podeSalvar}
             >
               <CalendarPlus data-icon="inline-start" />
 
-              {editId
-                ? 'Salvar alterações'
-                : 'Criar e agendar seminário'}
+              {rotuloEnvio}
             </Button>
           </CardContent>
         </Card>

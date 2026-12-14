@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Retorna o usuário autenticado
- * somente se sua conta estiver ativa.
+ * Retorna o usuário autenticado a partir da sessão.
+ * Não existe atributo de status em usuarios nesta etapa.
  */
-function usuario_autenticado_ativo(PDO $pdo): array
+function usuario_autenticado(PDO $pdo): array
 {
     if (
         !isset(
@@ -21,10 +21,9 @@ function usuario_autenticado_ativo(PDO $pdo): array
     }
 
     $stmt = $pdo->prepare(
-        "SELECT *
+        'SELECT *
          FROM usuarios
-         WHERE id = ?
-         AND status = 'ativo'"
+         WHERE id = ?'
     );
 
     $stmt->execute([
@@ -38,7 +37,7 @@ function usuario_autenticado_ativo(PDO $pdo): array
         encerrar_sessao();
 
         responder_erro(
-            'Sessão inválida ou conta inativa.',
+            'Sessão inválida.',
             401
         );
     }
@@ -97,7 +96,7 @@ function exigir_identidade(string $perfil): ?int
 
     // Valida se a sessão e a conta estão ativas.
 
-    $usuario = usuario_autenticado_ativo($pdo);
+    $usuario = usuario_autenticado($pdo);
 
     $tipo = (string) $usuario['tipo_usuario'];
 

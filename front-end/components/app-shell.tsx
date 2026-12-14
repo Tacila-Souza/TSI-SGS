@@ -7,10 +7,10 @@ import { ROLE_HOME } from '@/lib/roles'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   BookOpen,
-  ChevronRight,
   ChevronsUpDown,
   ClipboardList,
   GraduationCap,
+  Home,
   LayoutDashboard,
   LogOut,
   Presentation,
@@ -257,11 +257,11 @@ export function AppShell({
 
             <div className="flex flex-col leading-tight">
               <span className="font-display text-sm font-semibold text-foreground">
-                The Seven
+                SGS
               </span>
 
               <span className="text-xs text-muted-foreground">
-                {config.label}
+                Sistema para Gestão de Seminários
               </span>
             </div>
           </div>
@@ -298,6 +298,30 @@ export function AppShell({
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+
+          {role === 'professor' && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Ações</SidebarGroupLabel>
+
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton render={<Link href={ROLE_HOME[role]} />}>
+                      <Home />
+                      <span>Ir para a Home</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={handleLogout}>
+                      <LogOut />
+                      <span>Sair do perfil</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
 
           {liveActive && (
             <SidebarGroup>
@@ -339,10 +363,8 @@ export function AppShell({
 
         {/* PERFIL NO CANTO INFERIOR ESQUERDO */}
         <SidebarFooter>
-          {role === 'professor' ||
-          role === 'coordenador' ? (
-            <div className="flex flex-col gap-1">
-              <DropdownMenu>
+          <div className="flex flex-col gap-1">
+            <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <button
@@ -374,54 +396,36 @@ export function AppShell({
               <DropdownMenuContent
                 side="top"
                 align="start"
-                className="w-72"
+                className="w-64"
               >
-                <div className="px-2 py-1.5 text-sm font-semibold">
-                  Perfil conectado
+                <div className="flex flex-col gap-0.5 px-2 py-1.5">
+                  <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    Perfil conectado
+                  </span>
+                  <span className="text-sm font-medium">
+                    {currentUser.nome}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {currentUser.email}
+                  </span>
                 </div>
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem disabled>{currentUser.nome}</DropdownMenuItem>
+                <DropdownMenuGroup>
+                  <DropdownMenuItem render={<Link href="/perfil" />}>
+                    <UserCircle />
+                    Meu perfil
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut />
+                    Sair
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
               </DropdownMenuContent>
-              </DropdownMenu>
-
-              <Link
-                href="/perfil"
-                title="Visualizar perfil"
-                aria-label="Visualizar perfil"
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <UserCircle className="size-4" />
-                Visualizar perfil
-              </Link>
-            </div>
-          ) : (
-            <Link
-              href="/perfil"
-              title="Visualizar perfil"
-              aria-label={`Visualizar perfil de ${currentUser.nome}`}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Avatar className="size-8">
-                <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
-                  {iniciais(currentUser.nome)}
-                </AvatarFallback>
-              </Avatar>
-
-              <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="truncate text-sm font-medium text-foreground">
-                  {currentUser.nome}
-                </span>
-
-                <span className="truncate text-xs text-primary">
-                  Visualizar perfil
-                </span>
-              </div>
-
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </Link>
-          )}
+            </DropdownMenu>
+          </div>
         </SidebarFooter>
       </Sidebar>
 
@@ -514,34 +518,21 @@ export function AppShell({
 
               <DropdownMenuContent
                 align="end"
-                className="w-56"
+                className="w-64"
               >
-                {/* Corrigido: sem DropdownMenuLabel */}
-                <div className="px-2 py-1.5">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">
-                      {currentUser.nome}
-                    </span>
-
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {currentUser.email}
-                    </span>
-                  </div>
+                <div className="flex flex-col gap-0.5 px-2 py-1.5">
+                  <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    Perfil conectado
+                  </span>
+                  <span className="text-sm font-medium">
+                    {currentUser.nome}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {currentUser.email}
+                  </span>
                 </div>
 
                 <DropdownMenuSeparator />
-
-                {role === 'professor' && (
-                  <>
-                    <div className="px-2 py-1.5 text-sm font-semibold">
-                      Perfil conectado
-                    </div>
-
-                    <DropdownMenuItem disabled>{currentUser.nome}</DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-                  </>
-                )}
 
                 <DropdownMenuGroup>
                   <DropdownMenuItem

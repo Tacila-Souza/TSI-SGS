@@ -6,12 +6,9 @@ require dirname(__DIR__, 3) . '/src/bootstrap.php';
 
 exigir_metodo('GET');
 
-// Somente uma conta ativa pode acessar a listagem.
+// A listagem exige sessão autenticada.
 
-usuario_autenticado_ativo($pdo);
-
-// As funções de listagem retornam
-// somente usuários ativos.
+usuario_autenticado($pdo);
 
 $usuarios = array_merge(
 
