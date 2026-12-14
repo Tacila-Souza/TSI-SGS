@@ -18,6 +18,7 @@ import type { ResultadoLogin } from './services/auth'
 import type {
   Avaliacao,
   LiveState,
+  Role,
   Seminario,
   User,
 } from './types'
@@ -33,7 +34,8 @@ interface AppContextValue {
 
   login: (
     email: string,
-    senha: string
+    senha: string,
+    perfil: Role
   ) => Promise<ResultadoLogin>
 
   carregarPerfil: () => Promise<void>
@@ -218,10 +220,11 @@ export function AppProvider({
   }, [currentUser])
 
   const login = React.useCallback(
-    async (email: string, senha: string) => {
+    async (email: string, senha: string, perfil: Role) => {
       const resultado = await authService.login(
         email,
-        senha
+        senha,
+        perfil
       )
 
       if (resultado.usuario) {

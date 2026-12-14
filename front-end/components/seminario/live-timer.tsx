@@ -1,23 +1,25 @@
 'use client'
 
-import { Play } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import type { LiveState } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 
 export function LiveTimer({
   live,
   onStart,
+  onPause,
+  onResume,
   canStart = true,
   somenteLeitura = false,
+  pausado = false,
 }: {
   live: LiveState
   onStart: () => void
-  /** Mantidos por compatibilidade; pausa e reinício não existem mais durante a apresentação. */
   onPause?: () => void
   onResume?: () => void
-  onReset?: () => void
   canStart?: boolean
   somenteLeitura?: boolean
+  pausado?: boolean
 }) {
   const minutos = Math.floor(live.remainingSec / 60).toString().padStart(2, '0')
   const segundos = (live.remainingSec % 60).toString().padStart(2, '0')
@@ -31,15 +33,32 @@ export function LiveTimer({
       >
         {minutos}:{segundos}
       </div>
+
+      {pausado && (
+        <p className="text-sm font-medium text-muted-foreground" role="status">
+          Apresentação pausada — a contagem será retomada quando você continuar.
+        </p>
+      )}
+
       {esgotado && (
         <p className="text-sm font-medium text-amber-600" role="status">
           Tempo previsto encerrado. A apresentação continua em andamento até ser finalizada.
         </p>
       )}
-      {somenteLeitura || live.status !== 'aguardando' ? null : (
+
+      {!somenteLeitura && live.status === 'aguardando' && (
         <Button disabled={!canStart} onClick={onStart}>
           <Play data-icon="inline-start" />
           Iniciar apresentação
+        </Button>
+      )}
+
+      {!somenteLeitura && live.status === 'em_andamento' && (
+        <Button variant="outline" onClick={pausado ? onResume : onPause}>
+          {pausado
+            ? <Play data-icon="inline-start" />
+            : <Pause data-icon="inline-start" />}
+          {pausado ? 'Retomar apresentação' : 'Pausar apresentação'}
         </Button>
       )}
     </div>

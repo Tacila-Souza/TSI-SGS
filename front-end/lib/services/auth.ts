@@ -1,6 +1,6 @@
 import { api } from './api'
 import { mapUsuario } from './mappers'
-import type { User } from '@/lib/types'
+import type { Role, User } from '@/lib/types'
 
 interface Envelope<T> {
   sucesso: boolean
@@ -24,7 +24,7 @@ export interface ResultadoLogin {
 }
 
 export const authService = {
-  async login(email: string, senha: string): Promise<ResultadoLogin> {
+  async login(email: string, senha: string, perfil: Role): Promise<ResultadoLogin> {
     const resposta = await api.post<{
       primeiroAcesso?: boolean
       email: string
@@ -36,7 +36,7 @@ export const authService = {
       turmaIds?: number[]
       anoMatricula?: number
       semestreEntrada?: string
-    }>('/api/auth/login.php', { email, senha })
+    }>('/api/auth/login.php', { email, senha, perfil })
     const dto = dados(resposta)
     if (dto.primeiroAcesso) {
       return {

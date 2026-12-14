@@ -840,6 +840,7 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | --- | --- | --- | --- |
 | `/api/admin/{alunos,professores,administradores,cursos,disciplinas}/listar.php` | GET | `UsuarioDTO[]`, `CursoDTO[]`, `DisciplinaDTO[]` | `admin.ts` → telas `/admin/*` |
 | `/api/auth/login.php`, `me.php`, `logout.php`, `usuarios.php`, `boas-vindas/visto.php` | POST/GET | `UsuarioDTO`, `UsuarioDTO[]` ou `{ primeiroAcesso, email, token }` | `auth.ts` → login, hidratação, logout e lista de usuários |
+| Corpo de `POST /api/auth/login.php` | POST | `{ email: string, senha: string, perfil: "coordenador" \| "professor" \| "aluno" }` | Nível escolhido na tela; credenciais de outro nível retornam `401` com "Credenciais inválidas para o nível de acesso selecionado." (DP-059) |
 | `/api/auth/primeiro-acesso/{validar,salvar}.php`, `/api/auth/recuperacao/{validar,redefinir}.php` | POST | `{ token }` / `{ primeiroAcessoConcluido }` / `{ senhaRedefinida }` | `auth.ts` → primeiro acesso e recuperação |
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |

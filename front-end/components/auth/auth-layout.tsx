@@ -19,7 +19,7 @@ export function AuthLayout({
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary-foreground/15">
             <Presentation className="size-5" />
           </div>
-          <span className="font-display text-lg font-semibold">The Seven</span>
+          <span className="font-display text-lg font-semibold">SGS</span>
         </Link>
 
         <div className="relative z-10 flex flex-col gap-6">
@@ -52,7 +52,7 @@ export function AuthLayout({
               <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Presentation className="size-5" />
               </div>
-              <span className="font-display text-lg font-semibold">The Seven</span>
+              <span className="font-display text-lg font-semibold">SGS</span>
             </Link>
           </div>
 

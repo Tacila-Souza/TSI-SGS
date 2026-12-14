@@ -442,9 +442,9 @@ function gerar_mock_avaliacoes(PDO $pdo, int $dataId, int $grupoId, int $seminar
     $stmt = $pdo->prepare(
         'SELECT a.id FROM alunos a
          INNER JOIN presencas p ON p.aluno_id = a.id
-         WHERE p.seminario_data_id = ? AND p.presente = 1 AND a.status = ?'
+         WHERE p.seminario_data_id = ? AND p.presente = 1'
     );
-    $stmt->execute([$dataId, 'ativo']);
+    $stmt->execute([$dataId]);
     $presentes = array_map('intval', array_column($stmt->fetchAll(), 'id'));
     $elegiveis = array_values(array_diff($presentes, $integrantes));
 

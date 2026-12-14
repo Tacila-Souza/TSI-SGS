@@ -41,7 +41,7 @@ type CriterioForm = {
   key: string
   id?: number
   nome: string
-  peso: number
+  peso: number | ''
   tipo: CriterioTipo
 }
 
@@ -274,29 +274,31 @@ export default function NovoSeminarioPage() {
     tipo: 'professor' | 'pares',
     valor: string
   ) {
+    // Remove zeros à esquerda sem apagar um campo vazio.
+    const limpo = valor.replace(/^0+(?=\d)/, '')
     const peso = Math.max(
       0,
-      Math.min(100, Number(valor))
+      Math.min(100, Number(limpo))
     )
 
     if (tipo === 'professor') {
       setPesoProfessor(
-        valor === '' ? '' : String(peso)
+        limpo === '' ? '' : String(peso)
       )
 
       if (
-        valor !== '' &&
+        limpo !== '' &&
         Number.isFinite(peso)
       ) {
         setPesoPares(String(100 - peso))
       }
     } else {
       setPesoPares(
-        valor === '' ? '' : String(peso)
+        limpo === '' ? '' : String(peso)
       )
 
       if (
-        valor !== '' &&
+        limpo !== '' &&
         Number.isFinite(peso)
       ) {
         setPesoProfessor(String(100 - peso))
@@ -360,7 +362,7 @@ export default function NovoSeminarioPage() {
       totalPeso !== 100 ||
       totalComposicao !== 100 ||
       criterios.some(
-        (item) => !item.nome.trim()
+        (item) => !item.nome.trim() || item.peso === ''
       )
     ) {
       toast.error(
@@ -490,6 +492,7 @@ export default function NovoSeminarioPage() {
 
                 <Input
                   id="titulo"
+                  className="w-full"
                   required
                   aria-required="true"
                   value={titulo}
@@ -507,6 +510,7 @@ export default function NovoSeminarioPage() {
 
                 <Textarea
                   id="descricao"
+                  className="w-full"
                   value={descricao}
                   onChange={(event) =>
                     setDescricao(event.target.value)
@@ -912,22 +916,26 @@ export default function NovoSeminarioPage() {
                         min="0"
                         max="100"
                         value={criterio.peso}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const limpo = event.target.value.replace(
+                            /^0+(?=\d)/,
+                            ''
+                          )
                           atualizarCriterio(
                             criterio.key,
                             {
-                              peso: Math.max(
-                                0,
-                                Math.min(
-                                  100,
-                                  Number(
-                                    event.target.value
-                                  )
-                                )
-                              ),
+                              peso: limpo === ''
+                                ? ''
+                                : Math.max(
+                                    0,
+                                    Math.min(
+                                      100,
+                                      Number(limpo)
+                                    )
+                                  ),
                             }
                           )
-                        }
+                        }}
                         aria-invalid={
                           totalPeso > 100
                         }

@@ -12,8 +12,29 @@ if ($senha === '') {
     responder_erro('Informe a senha.', 400);
 }
 
+// O nível de acesso é escolhido explicitamente na tela de login.
+$nivel = (string) ($dados['perfil'] ?? '');
+$esperado = match ($nivel) {
+    'coordenador', 'administrador' => 'administrador',
+    'professor' => 'professor',
+    'aluno' => 'aluno',
+    default => null,
+};
+if ($esperado === null) {
+    responder_erro('Selecione um nível de acesso válido.', 400);
+}
+
 registrar_tentativa('login');
 $usuario = verificar_credenciais($pdo, $email, $senha);
+
+// Validação estrita: credenciais válidas de outro nível não podem entrar
+// no nível selecionado (bloqueio de login cruzado).
+if ((string) $usuario['tipo_usuario'] !== $esperado) {
+    responder_erro(
+        'Credenciais inválidas para o nível de acesso selecionado.',
+        401
+    );
+}
 
 if ((bool) $usuario['primeiro_acesso']) {
     regenerar_sessao();
