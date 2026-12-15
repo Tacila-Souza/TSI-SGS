@@ -23,7 +23,6 @@ import type { LucideIcon } from 'lucide-react'
 import { useApp } from '@/lib/app-context'
 import { ATRIBUICOES_POR_NIVEL, SUPPORT_EMAIL, roleTitles } from '@/lib/roles'
 import type { Role, User } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
 import {
   Sidebar,
@@ -451,50 +450,6 @@ export function AppShell({
           </Badge>
 
           <div className="ml-auto flex items-center gap-2">
-            {liveActive && (
-              <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                className={
-                  role === 'aluno'
-                    ? 'border border-emerald-300 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                    : 'border border-orange-300 bg-orange-100 text-orange-700 hover:bg-orange-200 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300'
-                }
-                render={<Link href={liveHref} />}
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative mr-1 inline-flex size-2"
-                >
-                  <span
-                    className={cn(
-                      'absolute inline-flex size-full animate-ping rounded-full',
-                      role === 'aluno'
-                        ? 'bg-emerald-400 opacity-75'
-                        : 'bg-amber-400 opacity-75'
-                    )}
-                  />
-
-                  <span
-                    className={cn(
-                      'relative inline-flex size-2 rounded-full',
-                      role === 'aluno'
-                        ? 'bg-emerald-500'
-                        : 'bg-amber-500'
-                    )}
-                  />
-                </span>
-
-                <Radio
-                  data-icon="inline-start"
-                  className="animate-pulse"
-                />
-
-                Apresentação em curso
-              </Button>
-            )}
-
             <div className="ml-auto flex items-center gap-3 pr-2">
               <ThemeToggle />
             </div>
