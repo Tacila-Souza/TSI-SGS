@@ -37,7 +37,7 @@ import {
 } from '@/components/ui/empty'
 
 export default function ProfessorDashboard() {
-  const { currentUser } = useApp()
+  const { currentUser, definirLiveAtiva } = useApp()
   const [meus, setMeus] = React.useState<Seminario[]>([])
   const [carregando, setCarregando] = React.useState(true)
 
@@ -76,6 +76,11 @@ export default function ProfessorDashboard() {
       document.removeEventListener('visibilitychange', aoVoltar)
     }
   }, [professorId])
+
+  React.useEffect(() => {
+    const aoVivo = meus.find((seminario) => seminario.status === 'em_andamento')
+    definirLiveAtiva(aoVivo?.id ?? null)
+  }, [meus, definirLiveAtiva])
 
   const proximos = meus
     .filter((seminario) => obterSessoesSeminario(seminario).some((sessao) => sessao.status !== 'finalizado'))
@@ -160,7 +165,7 @@ export default function ProfessorDashboard() {
                         AO VIVO · Em Curso
                       </Badge>
                     )}
-                    <StatusBadge status={s.status} />
+                    {!estaAoVivo && <StatusBadge status={s.status} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                     <span>{s.horario} · {s.grupos.length} grupos</span>

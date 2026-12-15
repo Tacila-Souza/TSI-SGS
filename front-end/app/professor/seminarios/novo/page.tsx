@@ -480,40 +480,6 @@ export default function NovoSeminarioPage() {
         }}
         className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]"
       >
-        <Card className="xl:col-span-2">
-          <CardHeader>
-            <CardTitle>Título e descrição</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex w-full flex-col gap-2">
-              <Label htmlFor="titulo">
-                Título
-                <span aria-hidden="true" className="text-destructive"> *</span>
-              </Label>
-              <Input
-                id="titulo"
-                className="w-full"
-                required
-                aria-required="true"
-                value={titulo}
-                onChange={(event) => setTitulo(event.target.value)}
-                placeholder="Ex.: Seminário de Arquitetura"
-              />
-            </div>
-
-            <div className="flex w-full flex-col gap-2">
-              <Label htmlFor="descricao">Descrição</Label>
-              <Textarea
-                id="descricao"
-                className="w-full"
-                value={descricao}
-                onChange={(event) => setDescricao(event.target.value)}
-                placeholder="Descreva o objetivo da atividade"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
         <div className="flex flex-col gap-6">
           <p role="note" className="text-sm text-muted-foreground">
             Campos com{' '}
@@ -528,6 +494,39 @@ export default function NovoSeminarioPage() {
             </CardHeader>
 
             <CardContent className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-2 md:col-span-2">
+                <Label htmlFor="titulo">
+                  Título
+                  <span aria-hidden="true" className="text-destructive"> *</span>
+                </Label>
+
+                <Input
+                  id="titulo"
+                  required
+                  aria-required="true"
+                  value={titulo}
+                  onChange={(event) =>
+                    setTitulo(event.target.value)
+                  }
+                  placeholder="Ex.: Seminário de Arquitetura"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2 md:col-span-2">
+                <Label htmlFor="descricao">
+                  Descrição
+                </Label>
+
+                <Textarea
+                  id="descricao"
+                  value={descricao}
+                  onChange={(event) =>
+                    setDescricao(event.target.value)
+                  }
+                  placeholder="Descreva o objetivo da atividade"
+                />
+              </div>
+
               {/* CURSO */}
               <div className="flex flex-col gap-2">
                 <Label>

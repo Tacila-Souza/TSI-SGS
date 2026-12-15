@@ -33,6 +33,7 @@ interface AppContextValue {
   avaliacoes: Avaliacao[]
   live: LiveState
   sincronizarLive: (estado: EstadoApresentacao) => void
+  definirLiveAtiva: (seminarioId: string | null) => void
 
   login: (
     email: string,
@@ -857,6 +858,33 @@ export function AppProvider({
     []
   )
 
+  // Publica na sidebar o seminário que já está ao vivo no banco, mesmo que
+  // o usuário ainda não tenha aberto a tela de apresentação.
+  const definirLiveAtiva = React.useCallback(
+    (seminarioId: string | null) => {
+      setLive((anterior) => {
+        if (!seminarioId) {
+          return anterior.status === 'em_andamento'
+            ? initialLive
+            : anterior
+        }
+        if (
+          anterior.seminarioId === seminarioId &&
+          anterior.status === 'em_andamento'
+        ) {
+          return anterior
+        }
+        return {
+          ...anterior,
+          seminarioId,
+          status: 'em_andamento',
+          running: false,
+        }
+      })
+    },
+    []
+  )
+
   const startLive = React.useCallback(
     (
       seminarioId: string,
@@ -977,6 +1005,7 @@ export function AppProvider({
     avaliacoes,
     live,
     sincronizarLive,
+    definirLiveAtiva,
 
     login,
     carregarPerfil,
