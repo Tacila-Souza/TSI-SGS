@@ -17,6 +17,7 @@ import type { ResultadoLogin } from './services/auth'
 
 import type {
   Avaliacao,
+  EstadoApresentacao,
   LiveState,
   Role,
   Seminario,
@@ -31,6 +32,7 @@ interface AppContextValue {
   seminarios: Seminario[]
   avaliacoes: Avaliacao[]
   live: LiveState
+  sincronizarLive: (estado: EstadoApresentacao) => void
 
   login: (
     email: string,
@@ -52,6 +54,8 @@ interface AppContextValue {
     id: string,
     patch: Partial<User>
   ) => Promise<void>
+
+  removeUsuario: (id: string) => Promise<void>
 
   addSeminario: (
     s: Omit<Seminario, 'id'>
@@ -363,6 +367,35 @@ export function AppProvider({
         toast.error(mensagemErro(erro))
         throw erro
       }
+    },
+    [usuarios]
+  )
+
+  // ==========================================
+  // EXCLUIR ALUNO OU PROFESSOR (sem status de usuário)
+  // ==========================================
+
+  const removeUsuario = React.useCallback(
+    async (id: string) => {
+      const usuario = usuarios.find((item) => item.id === id)
+
+      if (!usuario) {
+        throw new Error('Usuário não encontrado.')
+      }
+
+      if (usuario.role === 'aluno') {
+        await adminService.excluirAluno(id)
+      } else if (usuario.role === 'professor') {
+        await adminService.excluirProfessor(id)
+      } else {
+        throw new Error(
+          'Não é permitido excluir este tipo de usuário.'
+        )
+      }
+
+      setUsuarios((anterior) =>
+        anterior.filter((item) => item.id !== id)
+      )
     },
     [usuarios]
   )
@@ -801,6 +834,29 @@ export function AppProvider({
   // APRESENTAÇÃO AO VIVO
   // ==========================================
 
+  // Mantém o estado global do shell alinhado com a apresentação persistida
+  // no backend, alimentando o link rápido da sidebar e o indicador de "ao vivo".
+  const sincronizarLive = React.useCallback(
+    (estado: EstadoApresentacao) => {
+      if (estado.status === 'finalizado') {
+        setLive(initialLive)
+        return
+      }
+      if (estado.status !== 'em_andamento') return
+
+      const duracao = estado.tempoApresentacaoMin * 60
+      setLive((anterior) => ({
+        ...anterior,
+        seminarioId: `s-${estado.seminarioId}`,
+        grupoId: estado.grupoAtual ? `g-${estado.grupoAtual.id}` : '',
+        status: 'em_andamento',
+        durationSec: duracao,
+        remainingSec: estado.remainingSec ?? duracao,
+      }))
+    },
+    []
+  )
+
   const startLive = React.useCallback(
     (
       seminarioId: string,
@@ -920,6 +976,7 @@ export function AppProvider({
     seminarios,
     avaliacoes,
     live,
+    sincronizarLive,
 
     login,
     carregarPerfil,
@@ -930,6 +987,7 @@ export function AppProvider({
 
     addUsuario,
     updateUsuario,
+    removeUsuario,
 
     addSeminario,
     updateSeminario,

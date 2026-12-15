@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle, Radio, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
+import { useApp } from '@/lib/app-context'
 import { alunoService } from '@/lib/services'
 import type { FormularioAvaliacao } from '@/lib/services/aluno'
 import type { ResultadoDTO } from '@/lib/types-admin'
@@ -101,6 +102,11 @@ export default function AlunoAoVivoPage() {
     sessaoAtual?.id ?? null,
     { tipo: 'aluno', id: alunoId },
   )
+  const { sincronizarLive } = useApp()
+
+  React.useEffect(() => {
+    if (estado) sincronizarLive(estado)
+  }, [estado, sincronizarLive])
 
   // O relógio é calculado no backend a partir de iniciado_em; o valor
   // consultado no polling apenas atualiza a exibição, não a origem do tempo.

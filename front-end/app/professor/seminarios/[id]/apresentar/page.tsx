@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
+import { useApp } from '@/lib/app-context'
 import { formatarDataCurta } from '@/lib/format'
 import { obterSessoesSeminario } from '@/lib/types'
 import type { LiveState, Seminario } from '@/lib/types'
@@ -40,6 +41,7 @@ export default function ApresentarSeminarioPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { sincronizarLive } = useApp()
   const professorId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_PROFESSOR_ID
     return configurado ? Number(configurado) : 1
@@ -72,6 +74,10 @@ export default function ApresentarSeminarioPage() {
     dataId ?? null,
     { tipo: 'professor', id: professorId },
   )
+
+  React.useEffect(() => {
+    if (estado) sincronizarLive(estado)
+  }, [estado, sincronizarLive])
 
   // O backend fornece o tempo restante a cada consulta; entre consultas o
   // cronômetro avança localmente segundo a segundo para não "pular" de 5 em 5.

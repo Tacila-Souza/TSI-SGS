@@ -103,7 +103,7 @@ export default function AlunoDashboardPage() {
                   <CardHeader className="gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <CardTitle className="text-pretty">{seminario.titulo}</CardTitle>
-                      {estaAoVivo ? <Badge className="shrink-0 bg-emerald-600 text-white hover:bg-emerald-600"><Radio data-icon="inline-start" /> Ao vivo</Badge> : <StatusBadge status={seminario.status} />}
+                      {estaAoVivo ? null : <StatusBadge status={seminario.status} />}
                     </div>
                     <div className="flex flex-wrap gap-2 text-sm">
                       <Badge variant="outline">{seminario.disciplina}</Badge>

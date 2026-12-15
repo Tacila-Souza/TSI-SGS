@@ -78,6 +78,14 @@ export const adminService = {
     return mapUsuario(dados(resposta))
   },
 
+  async excluirAluno(
+    id: number | string
+  ): Promise<void> {
+    await api.del(
+      `/api/admin/alunos/excluir.php?id=${toApiId(id)}`
+    )
+  },
+
   // ==========================================
   // PROFESSORES
   // ==========================================
@@ -117,6 +125,14 @@ export const adminService = {
     )
 
     return mapUsuario(dados(resposta))
+  },
+
+  async excluirProfessor(
+    id: number | string
+  ): Promise<void> {
+    await api.del(
+      `/api/admin/professores/excluir.php?id=${toApiId(id)}`
+    )
   },
 
   // ==========================================

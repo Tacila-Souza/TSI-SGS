@@ -131,7 +131,7 @@ export function ResultadoView({
             onClick={() => setRankingAberto((aberto) => !aberto)}
           >
             {rankingAberto ? <ChevronUp /> : <ChevronDown />}
-            {rankingAberto ? 'Recolher ranking' : 'Expandir ranking'}
+            {rankingAberto ? 'Ocultar detalhes' : 'Exibir detalhes'}
           </Button>
         </CardHeader>
         {rankingAberto && (

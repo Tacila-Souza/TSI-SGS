@@ -38,6 +38,17 @@ import {
 } from '@/components/ui/dialog'
 
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -160,6 +171,7 @@ export function UserManager({ role }: Props) {
     carregandoUsuarios,
     addUsuario,
     updateUsuario,
+    removeUsuario,
   } = useApp()
 
   const [busca, setBusca] =
@@ -179,9 +191,19 @@ export function UserManager({ role }: Props) {
   const [salvando, setSalvando] =
     React.useState(false)
 
+  const [
+    usuarioParaExcluir,
+    setUsuarioParaExcluir,
+  ] = React.useState<User | null>(null)
+
+  const [excluindo, setExcluindo] =
+    React.useState(false)
+
   const proximoId = React.useRef(1)
 
   const bloqueio = React.useRef(false)
+
+  const bloqueioExclusao = React.useRef(false)
 
   const c = copy[role]
 
@@ -467,6 +489,28 @@ export function UserManager({ role }: Props) {
     }
   }
 
+  async function confirmarExclusao() {
+    if (!usuarioParaExcluir || bloqueioExclusao.current) return
+
+    bloqueioExclusao.current = true
+    setExcluindo(true)
+
+    try {
+      await removeUsuario(usuarioParaExcluir.id)
+      toast.success(`${c.singular} excluído com sucesso.`)
+      setUsuarioParaExcluir(null)
+    } catch (erro) {
+      toast.error(
+        erro instanceof Error
+          ? erro.message
+          : 'Não foi possível excluir o usuário.'
+      )
+    } finally {
+      bloqueioExclusao.current = false
+      setExcluindo(false)
+    }
+  }
+
   return (
     <>
 
@@ -718,6 +762,19 @@ export function UserManager({ role }: Props) {
                                 Editar
 
                               </DropdownMenuItem>
+
+                              {role !== 'coordenador' && (
+                                <DropdownMenuItem
+                                  disabled={excluindo}
+                                  className="text-destructive focus:text-destructive"
+                                  onClick={() =>
+                                    setUsuarioParaExcluir(usuario)
+                                  }
+                                >
+                                  <Trash2 />
+                                  Excluir
+                                </DropdownMenuItem>
+                              )}
 
                             </DropdownMenuGroup>
 
@@ -1114,6 +1171,41 @@ export function UserManager({ role }: Props) {
         </DialogContent>
 
       </Dialog>
+
+      <AlertDialog
+        open={usuarioParaExcluir !== null}
+        onOpenChange={(open) => {
+          if (!open && !bloqueioExclusao.current) {
+            setUsuarioParaExcluir(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Excluir {usuarioParaExcluir?.nome}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              O {c.singular} será removido. Registros com histórico
+              vinculado não podem ser excluídos e gerarão um aviso.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindo}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={excluindo}
+              onClick={confirmarExclusao}
+            >
+              <Trash2 data-icon="inline-start" />
+              {excluindo ? 'Excluindo…' : 'Excluir'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </>
   )

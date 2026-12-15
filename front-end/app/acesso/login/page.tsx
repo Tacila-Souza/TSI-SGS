@@ -7,7 +7,7 @@ import { ArrowLeft, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/lib/app-context'
 import { ROLE_HOME, roleTitles } from '@/lib/roles'
-import { authPaths, perfilFromParam } from '@/lib/auth'
+import { authPaths, comPerfil, perfilFromParam } from '@/lib/auth'
 import { Badge } from '@/components/ui/badge'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { PasswordField } from '@/components/auth/password-field'
@@ -112,10 +112,10 @@ function LoginForm() {
       </form>
 
       <div className="flex flex-col gap-2 text-sm">
-        <Link href={authPaths.primeiroAcesso} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={perfil ? comPerfil(authPaths.primeiroAcesso, perfil) : authPaths.primeiroAcesso} className="font-medium text-primary underline-offset-4 hover:underline">
           Primeiro acesso
         </Link>
-        <Link href={authPaths.recuperarSenha} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={perfil ? comPerfil(authPaths.recuperarSenha, perfil) : authPaths.recuperarSenha} className="font-medium text-primary underline-offset-4 hover:underline">
           Esqueci minha senha
         </Link>
       </div>
