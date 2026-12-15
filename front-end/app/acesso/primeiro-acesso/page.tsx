@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { authService } from '@/lib/services'
-import { authPaths } from '@/lib/auth'
+import { authPaths, comPerfil, perfilFromParam } from '@/lib/auth'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { TrocaSenhaForm } from '@/components/auth/troca-senha-form'
 
@@ -20,6 +20,10 @@ export default function PrimeiroAcessoPage() {
 function PrimeiroAcessoForm() {
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
+  const perfil = perfilFromParam(searchParams.get('perfil'))
+  const loginDoNivel = perfil
+    ? comPerfil(authPaths.login, perfil)
+    : authPaths.login
 
   return (
     <AuthLayout>
@@ -34,10 +38,10 @@ function PrimeiroAcessoForm() {
         identificadorLabel="Matrícula (aluno) ou registro institucional"
         validar={authService.validarPrimeiroAcesso}
         salvar={authService.salvarPrimeiroAcesso}
-        voltarHref={authPaths.login}
+        voltarHref={loginDoNivel}
         tokenInicial={token}
       />
-      <Link href={authPaths.login} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+      <Link href={loginDoNivel} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3" /> Se a autorização expirou, volte ao login e comece novamente.
       </Link>
     </AuthLayout>

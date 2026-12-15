@@ -2,8 +2,9 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CalendarPlus, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/lib/app-context'
 import { professorService, toApiId } from '@/lib/services'
@@ -452,13 +453,14 @@ export default function NovoSeminarioPage() {
         }
       >
         <Button
-          type="submit"
-          form="form-seminario"
-          disabled={!podeSalvar}
+          variant="outline"
+          nativeButton={false}
+          render={<Link href="/professor/seminarios" />}
         >
-          <CalendarPlus data-icon="inline-start" />
-          {rotuloEnvio}
+          <ArrowLeft data-icon="inline-start" />
+          Voltar
         </Button>
+
       </PageHeader>
 
       <form
@@ -492,7 +494,6 @@ export default function NovoSeminarioPage() {
 
                 <Input
                   id="titulo"
-                  className="w-full"
                   required
                   aria-required="true"
                   value={titulo}
@@ -510,7 +511,6 @@ export default function NovoSeminarioPage() {
 
                 <Textarea
                   id="descricao"
-                  className="w-full"
                   value={descricao}
                   onChange={(event) =>
                     setDescricao(event.target.value)

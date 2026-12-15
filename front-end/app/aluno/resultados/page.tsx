@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/page-header'
 import { ResultadoView } from '@/components/seminario/resultado-view'
 import { ResultadoGeralView } from '@/components/seminario/resultado-geral-view'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 export default function AlunoResultadosPage() {
   const [resultados, setResultados] = React.useState<ResultadoDTO[]>([])
@@ -18,6 +19,7 @@ export default function AlunoResultadosPage() {
   const [titulos, setTitulos] = React.useState<Record<number, string>>({})
   const [titulosGerais, setTitulosGerais] = React.useState<Record<number, string>>({})
   const [pesos, setPesos] = React.useState<Record<number, number>>({})
+  const [expandidos, setExpandidos] = React.useState<Record<number, boolean>>({})
   const [carregando, setCarregando] = React.useState(true)
 
   const alunoId = React.useMemo(() => {
@@ -30,14 +32,47 @@ export default function AlunoResultadosPage() {
     setCarregando(true)
     alunoService.listarSeminarios(alunoId)
       .then(async (seminarios: Seminario[]) => {
+        const alunoPrefixado = `u-al-${alunoId}`
         const finais = seminarios.flatMap((seminario) =>
           obterSessoesSeminario(seminario)
             .filter((sessao) => sessao.status === 'finalizado' && sessao.id)
-            .map((sessao) => ({ seminario, dataId: sessao.id as number }))
+            .map((sessao) => ({
+              seminario,
+              dataId: sessao.id as number,
+              grupoId: (() => {
+                const grupo = sessao.grupos.find((item) =>
+                  item.integrantesIds.includes(alunoPrefixado)
+                )
+                return grupo ? Number(grupo.id.replace('g-', '')) : undefined
+              })(),
+            }))
+            .filter((item): item is typeof item & { grupoId: number } =>
+              item.grupoId !== undefined
+            )
         )
+        const grupoPorData = new Map(
+          finais.map(({ dataId, grupoId }) => [dataId, grupoId])
+        )
+        const gruposPorSeminario = new Map<number, Set<number>>()
+        for (const { seminario, grupoId } of finais) {
+          const seminarioId = toApiId(seminario.id)
+          const grupos = gruposPorSeminario.get(seminarioId) ?? new Set<number>()
+          grupos.add(grupoId)
+          gruposPorSeminario.set(seminarioId, grupos)
+        }
+
         const carregados = await Promise.all(finais.map(async ({ dataId }) => {
           try {
-            return await alunoService.compilarResultados(alunoId, dataId)
+            const resultado = await alunoService.compilarResultados(alunoId, dataId)
+            const grupoId = grupoPorData.get(dataId)
+            // DP-036: o aluno enxerga notas/feedbacks apenas do próprio grupo.
+            resultado.ranking = resultado.ranking.filter(
+              (grupo) => grupo.grupoId === grupoId
+            )
+            resultado.feedbacks = resultado.feedbacks.filter(
+              (feedback) => feedback.grupoId === grupoId
+            )
+            return resultado
           } catch {
             return null
           }
@@ -60,7 +95,18 @@ export default function AlunoResultadosPage() {
         const carregadosGerais = await Promise.all(
           idsGerais.map(async (seminarioId) => {
             try {
-              return await alunoService.compilarResultadosGerais(alunoId, seminarioId)
+              const resultado = await alunoService.compilarResultadosGerais(alunoId, seminarioId)
+              const permitidos = gruposPorSeminario.get(seminarioId) ?? new Set<number>()
+              resultado.ranking = resultado.ranking.filter(
+                (grupo) => permitidos.has(grupo.grupoId)
+              )
+              resultado.porData = (resultado.porData ?? []).map((data) => ({
+                ...data,
+                ranking: data.ranking.filter((grupo) =>
+                  permitidos.has(grupo.grupoId)
+                ),
+              }))
+              return resultado
             } catch {
               return null
             }
@@ -97,7 +143,31 @@ export default function AlunoResultadosPage() {
           </section>
         ))}
         {resultados.length ? (
-          resultados.map((resultado) => <section key={resultado.dataId} className="flex flex-col gap-3"><h2 className="font-display text-lg font-semibold">{titulos[resultado.dataId] ?? `Sessão ${resultado.dataSessao}`}</h2><ResultadoView resultado={resultado} pesoProfessor={pesos[resultado.dataId]} /></section>)
+          resultados.map((resultado) => {
+            const aberto = expandidos[resultado.dataId] ?? true
+            return (
+              <section key={resultado.dataId} className="flex flex-col gap-3 rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-semibold">{titulos[resultado.dataId] ?? `Sessão ${resultado.dataSessao}`}</h2>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-expanded={aberto}
+                    onClick={() => setExpandidos((atual) => ({
+                      ...atual,
+                      [resultado.dataId]: !aberto,
+                    }))}
+                  >
+                    {aberto ? 'Ocultar detalhes' : 'Exibir detalhes'}
+                  </Button>
+                </div>
+                {aberto && (
+                  <ResultadoView resultado={resultado} pesoProfessor={pesos[resultado.dataId]} />
+                )}
+              </section>
+            )
+          })
         ) : resultadosGerais.length === 0 ? (
           <Card><CardContent className="flex flex-col items-center gap-3 p-10 text-center"><ClipboardList className="size-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">Ainda não há seminários concluídos para exibir.</p></CardContent></Card>
         ) : null}

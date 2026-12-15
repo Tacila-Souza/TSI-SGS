@@ -6,22 +6,14 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/lib/app-context'
-import type { Role } from '@/lib/types'
 import { ROLE_HOME, roleTitles } from '@/lib/roles'
-import { authPaths, perfilFromParam } from '@/lib/auth'
+import { authPaths, comPerfil, perfilFromParam } from '@/lib/auth'
 import { Badge } from '@/components/ui/badge'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { PasswordField } from '@/components/auth/password-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 export default function LoginPage() {
   return (
@@ -36,9 +28,10 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const perfilVisual = perfilFromParam(searchParams.get('perfil'))
   const { login } = useApp()
-  const [perfil, setPerfil] = React.useState<Role | ''>(
-    perfilVisual ?? ''
-  )
+  // O nível vem da opção escolhida na página inicial (?perfil=...).
+  // Não há campo de seleção nesta tela; o backend valida as credenciais
+  // exclusivamente contra esse nível.
+  const perfil = perfilVisual
   const [email, setEmail] = React.useState('')
   const [senha, setSenha] = React.useState('')
   const [enviando, setEnviando] = React.useState(false)
@@ -50,7 +43,7 @@ function LoginForm() {
       return
     }
     if (!perfil) {
-      toast.error('Selecione o nível de acesso.')
+      toast.error('Acesse pela página inicial escolhendo o seu nível.')
       return
     }
     if (!email.includes('@')) {
@@ -91,23 +84,6 @@ function LoginForm() {
 
       <form noValidate className="flex flex-col gap-4" onSubmit={entrar}>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="nivel-acesso">Nível de acesso *</Label>
-          <Select
-            value={perfil}
-            onValueChange={(valor) => setPerfil(valor as Role)}
-          >
-            <SelectTrigger id="nivel-acesso" className="w-full" aria-required="true">
-              <SelectValue placeholder="Selecione o nível de acesso" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="coordenador">Administrador</SelectItem>
-              <SelectItem value="professor">Professor</SelectItem>
-              <SelectItem value="aluno">Aluno</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-2">
           <Label htmlFor="email">E-mail</Label>
           <Input
             id="email"
@@ -136,10 +112,10 @@ function LoginForm() {
       </form>
 
       <div className="flex flex-col gap-2 text-sm">
-        <Link href={authPaths.primeiroAcesso} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={perfil ? comPerfil(authPaths.primeiroAcesso, perfil) : authPaths.primeiroAcesso} className="font-medium text-primary underline-offset-4 hover:underline">
           Primeiro acesso
         </Link>
-        <Link href={authPaths.recuperarSenha} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={perfil ? comPerfil(authPaths.recuperarSenha, perfil) : authPaths.recuperarSenha} className="font-medium text-primary underline-offset-4 hover:underline">
           Esqueci minha senha
         </Link>
       </div>

@@ -312,24 +312,6 @@ O frontend chama de “Turma” o que o banco chama de “Disciplina”. Este DT
 | `ordem` | number | `ordem_apresentacao` | Se nulo, usar a posição na lista. |
 | `status` | string | `grupos.status` | Campo extra; a UI atual não usa. |
 
-#### 7.6.1. `AlunoVinculadoDTO` (PR-12)
-
-```json
-{
-  "alunoId": 1,
-  "dataId": 4,
-  "dataSessao": "2026-11-24",
-  "grupoId": 2
-}
-```
-
-| Campo | Tipo | Origem | Observação |
-| --- | --- | --- | --- |
-| `alunoId` | number | `grupo_alunos.aluno_id` | Aluno já vinculado a um grupo de outra data. |
-| `dataId` | number | `seminario_datas.id` | Data onde o aluno já está vinculado. |
-| `dataSessao` | string | `seminario_datas.data_apresentacao` | `YYYY-MM-DD`. |
-| `grupoId` | number | `grupos.id` | Grupo que já contém o aluno. |
-
 ### 7.7. `SeminarioSessaoDTO`
 
 ```json
@@ -845,7 +827,6 @@ Esta tabela é o índice único entre endpoint, DTO e consumidor no frontend. Em
 | `/api/professor/seminarios/listar.php`, `detalhes.php`, `cadastrar.php`, `editar.php` | GET/POST/PUT | `SeminarioDTO` / `SeminarioDTO[]` | `professor.ts` → dashboard, listagem, formulário e detalhes |
 | `/api/professor/{cursos,disciplinas,alunos}/listar.php` | GET | `CursoDTO[]`, `DisciplinaDTO[]`, `UsuarioDTO[]` | `professor.ts` → selects do formulário e aba de presença |
 | `/api/professor/grupos/{listar,cadastrar,editar,sortear,sincronizar}.php` | GET/POST/PUT | `GrupoDTO` / `GrupoDTO[]` | `professor.ts` → aba de grupos |
-| `/api/professor/grupos/vinculados.php?professor_id={id}&data_id={id}` | GET | `AlunoVinculadoDTO[]` | `professor.listarAlunosVinculados` → desabilita alunos já em outra data do mesmo seminário (PR-12) |
 | `/api/professor/grupos/excluir.php` | DELETE | `{ "id": number }` | `professor.ts` → aba de grupos |
 | `/api/professor/presencas/{listar,salvar}.php` | GET/POST | `[{ alunoId: number, nome: string, presente: boolean }]` | `professor.ts` → aba de chamada |
 | `/api/professor/apresentacao/carregar.php`, `iniciar.php`, `salvar-avaliacao.php` | GET/POST | `ApresentacaoDTO` (7.11), com `iniciadoEm`, `encerradoEm`, `grupos[].liberadoEm` e `grupos[].integrantes` | `professor.ts` → `/professor/seminarios/[id]/apresentar` |

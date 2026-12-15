@@ -15,7 +15,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 
 export default function AlunoDashboardPage() {
-  const { currentUser } = useApp()
+  const { currentUser, definirLiveAtiva } = useApp()
 
   const alunoId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_ALUNO_ID
@@ -35,6 +35,10 @@ export default function AlunoDashboardPage() {
   const hrefAoVivo = aoVivo
     ? `/aluno/seminarios/${aoVivo.id}/ao-vivo${sessaoAoVivo?.data ? `?data=${encodeURIComponent(sessaoAoVivo.data)}` : ''}`
     : '#'
+
+  React.useEffect(() => {
+    definirLiveAtiva(aoVivo?.id ?? null)
+  }, [aoVivo?.id, definirLiveAtiva])
 
   return (
     <div className="flex flex-col gap-8">
@@ -103,7 +107,7 @@ export default function AlunoDashboardPage() {
                   <CardHeader className="gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <CardTitle className="text-pretty">{seminario.titulo}</CardTitle>
-                      {estaAoVivo ? <Badge className="shrink-0 bg-emerald-600 text-white hover:bg-emerald-600"><Radio data-icon="inline-start" /> Ao vivo</Badge> : <StatusBadge status={seminario.status} />}
+                      {estaAoVivo ? null : <StatusBadge status={seminario.status} />}
                     </div>
                     <div className="flex flex-wrap gap-2 text-sm">
                       <Badge variant="outline">{seminario.disciplina}</Badge>

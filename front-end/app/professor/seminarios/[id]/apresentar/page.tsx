@@ -3,14 +3,14 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Circle, Pencil, Save, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEstadoAoVivo } from '@/hooks/useEstadoAoVivo'
+import { useApp } from '@/lib/app-context'
 import { formatarDataCurta } from '@/lib/format'
 import { obterSessoesSeminario } from '@/lib/types'
 import type { LiveState, Seminario } from '@/lib/types'
 import { professorService, toApiId } from '@/lib/services'
-import { PageHeader } from '@/components/page-header'
 import { LiveTimer } from '@/components/seminario/live-timer'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -41,6 +41,7 @@ export default function ApresentarSeminarioPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { sincronizarLive } = useApp()
   const professorId = React.useMemo(() => {
     const configurado = process.env.NEXT_PUBLIC_PROFESSOR_ID
     return configurado ? Number(configurado) : 1
@@ -60,6 +61,10 @@ export default function ApresentarSeminarioPage() {
   const [restanteLocal, setRestanteLocal] = React.useState<number | null>(null)
   const [pausado, setPausado] = React.useState(false)
   const ancora = React.useRef<{ valor: number; em: number } | null>(null)
+  const cronometroGrupoRef = React.useRef<{
+    grupoId: number
+    duracao: number
+  } | null>(null)
   const pausadoRef = React.useRef(false)
   const inicializado = React.useRef(false)
 
@@ -74,13 +79,25 @@ export default function ApresentarSeminarioPage() {
     { tipo: 'professor', id: professorId },
   )
 
-  // O backend fornece o tempo restante a cada consulta; entre consultas o
-  // cronômetro avança localmente segundo a segundo para não "pular" de 5 em 5.
   React.useEffect(() => {
-    if (pausado || estado?.remainingSec == null) return
-    ancora.current = { valor: estado.remainingSec, em: Date.now() }
-    setRestanteLocal(estado.remainingSec)
-  }, [estado?.remainingSec, pausado])
+    if (estado) sincronizarLive(estado)
+  }, [estado, sincronizarLive])
+
+  // Cada grupo tem sua própria contagem: ao trocar o grupo em apresentação,
+  // o cronômetro reinicia com a duração configurada do seminário.
+  React.useEffect(() => {
+    const grupoId = estado?.grupoAtual?.id ?? null
+    if (grupoId === null) return
+
+    const duracao = (seminario?.tempoApresentacaoMin ?? 15) * 60
+    const atual = cronometroGrupoRef.current
+    if (atual?.grupoId === grupoId && atual.duracao === duracao) return
+
+    cronometroGrupoRef.current = { grupoId, duracao }
+    ancora.current = { valor: duracao, em: Date.now() }
+    setRestanteLocal(duracao)
+    setPausado(false)
+  }, [estado?.grupoAtual?.id, seminario?.tempoApresentacaoMin])
 
   React.useEffect(() => {
     const intervalo = window.setInterval(() => {
@@ -170,7 +187,7 @@ React.useEffect(() => {
   setGrupoSelecionado(grupoAtual.id)
 }, [grupoAtual, grupoSelecionado])
 
-  // O cronômetro é derivado do horário de início persistido no backend.
+  // O cronômetro de cada grupo começa na duração configurada e avança localmente.
   const live = React.useMemo<LiveState>(() => {
     const duracao = (seminario?.tempoApresentacaoMin ?? 15) * 60
     const status = estado?.status === 'em_andamento'
@@ -345,14 +362,12 @@ async function concluirSessao() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Apresentação ao vivo"
-        description={`${seminario.titulo} · ${formatarDataCurta(sessao.data)} — ${gruposAvaliados}/${grupos.length} avaliados`}
-      >
+      <div className="flex items-center">
         <Button variant="outline" nativeButton={false} render={<Link href={`/professor/seminarios/${id}?data=${encodeURIComponent(sessao.data)}`} />}>
+          <ArrowLeft data-icon="inline-start" />
           Voltar ao seminário
         </Button>
-      </PageHeader>
+      </div>
 
 {sessaoFinalizada && (
   <div
@@ -404,6 +419,18 @@ async function concluirSessao() {
         <div className="flex flex-col gap-6">
           <Card>
             <CardContent className="flex flex-col items-center gap-4 py-8">
+              <div className="flex flex-col items-center gap-1 text-center">
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                  Apresentação ao vivo
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {seminario.titulo}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {formatarDataCurta(sessao.data)} — {gruposAvaliados}/{grupos.length} avaliados
+                </p>
+              </div>
+
               <LiveTimer
                 live={live}
                 pausado={pausado}
@@ -476,7 +503,7 @@ async function concluirSessao() {
                 </div>
               ))}
               {seminario.criterios.filter((criterio) => criterio.tipo === 'individual').map((criterio) => (
-                <fieldset key={criterio.id} className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/[0.03] p-4">
+                <fieldset key={criterio.id} className="-mx-4 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/[0.03] p-4">
                   <legend className="px-2 text-sm font-semibold">{criterio.nome} ({criterio.peso}%) — por integrante</legend>
                   {grupoAtual.integrantes_ids.map((alunoId) => {
                     const chave = `${criterio.id}:u-al-${alunoId}`
