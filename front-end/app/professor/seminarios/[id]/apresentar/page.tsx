@@ -61,6 +61,10 @@ export default function ApresentarSeminarioPage() {
   const [restanteLocal, setRestanteLocal] = React.useState<number | null>(null)
   const [pausado, setPausado] = React.useState(false)
   const ancora = React.useRef<{ valor: number; em: number } | null>(null)
+  const cronometroGrupoRef = React.useRef<{
+    grupoId: number
+    duracao: number
+  } | null>(null)
   const pausadoRef = React.useRef(false)
   const inicializado = React.useRef(false)
 
@@ -79,13 +83,21 @@ export default function ApresentarSeminarioPage() {
     if (estado) sincronizarLive(estado)
   }, [estado, sincronizarLive])
 
-  // O backend fornece o tempo restante a cada consulta; entre consultas o
-  // cronômetro avança localmente segundo a segundo para não "pular" de 5 em 5.
+  // Cada grupo tem sua própria contagem: ao trocar o grupo em apresentação,
+  // o cronômetro reinicia com a duração configurada do seminário.
   React.useEffect(() => {
-    if (pausado || estado?.remainingSec == null) return
-    ancora.current = { valor: estado.remainingSec, em: Date.now() }
-    setRestanteLocal(estado.remainingSec)
-  }, [estado?.remainingSec, pausado])
+    const grupoId = estado?.grupoAtual?.id ?? null
+    if (grupoId === null) return
+
+    const duracao = (seminario?.tempoApresentacaoMin ?? 15) * 60
+    const atual = cronometroGrupoRef.current
+    if (atual?.grupoId === grupoId && atual.duracao === duracao) return
+
+    cronometroGrupoRef.current = { grupoId, duracao }
+    ancora.current = { valor: duracao, em: Date.now() }
+    setRestanteLocal(duracao)
+    setPausado(false)
+  }, [estado?.grupoAtual?.id, seminario?.tempoApresentacaoMin])
 
   React.useEffect(() => {
     const intervalo = window.setInterval(() => {
@@ -175,7 +187,7 @@ React.useEffect(() => {
   setGrupoSelecionado(grupoAtual.id)
 }, [grupoAtual, grupoSelecionado])
 
-  // O cronômetro é derivado do horário de início persistido no backend.
+  // O cronômetro de cada grupo começa na duração configurada e avança localmente.
   const live = React.useMemo<LiveState>(() => {
     const duracao = (seminario?.tempoApresentacaoMin ?? 15) * 60
     const status = estado?.status === 'em_andamento'

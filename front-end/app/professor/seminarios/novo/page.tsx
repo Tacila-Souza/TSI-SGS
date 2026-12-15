@@ -461,14 +461,6 @@ export default function NovoSeminarioPage() {
           Voltar
         </Button>
 
-        <Button
-          type="submit"
-          form="form-seminario"
-          disabled={!podeSalvar}
-        >
-          <CalendarPlus data-icon="inline-start" />
-          {rotuloEnvio}
-        </Button>
       </PageHeader>
 
       <form

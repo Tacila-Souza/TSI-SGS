@@ -85,6 +85,7 @@ export function ResultadoView({
 }) {
   // C-35: o ranking completo começa aberto e pode ser recolhido em ambos os perfis.
   const [rankingAberto, setRankingAberto] = React.useState(true)
+  const [gruposAbertos, setGruposAbertos] = React.useState<Record<number, boolean>>({})
   const rankingId = React.useId()
   const top3 = resultado.ranking.slice(0, 3)
   const pesoProfessor = resultado.pesoProfessor ?? pesoProfessorSeminario
@@ -136,15 +137,34 @@ export function ResultadoView({
         </CardHeader>
         {rankingAberto && (
         <CardContent id={rankingId} className="flex flex-col gap-4">
-          {resultado.ranking.map((grupo) => (
+          {resultado.ranking.map((grupo) => {
+            const aberto = gruposAbertos[grupo.grupoId] ?? true
+            return (
             <div key={grupo.grupoId} className="flex flex-col gap-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">{grupo.posicao}º · {grupo.grupoNome}</span>
                   <Badge variant="outline">{grupo.tema}</Badge>
                 </div>
-                <span className="text-lg font-semibold">{fmt(grupo.mediaGeral)}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold">{fmt(grupo.mediaGeral)}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={aberto}
+                    onClick={() => setGruposAbertos((atual) => ({
+                      ...atual,
+                      [grupo.grupoId]: !aberto,
+                    }))}
+                  >
+                    {aberto ? <ChevronUp /> : <ChevronDown />}
+                    {aberto ? 'Recolher' : 'Expandir'}
+                  </Button>
+                </div>
               </div>
+              {aberto && (
+              <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <p className="text-xs text-muted-foreground">{pesoProfessor != null ? `Professor · peso ${Math.round(pesoProfessor * 100)}%` : 'Professor'}</p>
@@ -214,8 +234,11 @@ export function ResultadoView({
                 </div>
               )}
               <Feedbacks grupo={grupo} feedbacks={feedbacksPorGrupo.get(grupo.grupoId) ?? []} />
+              </>
+              )}
             </div>
-          ))}
+            )
+          })}
         </CardContent>
         )}
       </Card>
